@@ -29,3 +29,4 @@ rest3     c/title*.c c/title*.h    # $80's title, credits, logos, endings, and $
 assets3   pc/src/assets*.c pc/src/assets*.h pc/src/sdl_main.c pc/src/ui_files.c pc/src/ui_api.h pc/src/ui_menu.c pc/src/main.c pc/src/snes.h    # lead only: step 3 of the asset files with the two files outside the area it needs
 pcsrc     pc/src/*    # lead only: the whole runtime and front end from the tree, the C as published
 leadbus   pc/src/bus.c    # lead only
+tall      pc/src/ppu.c pc/src/video*.c pc/src/video*.h pc/src/main_wide.c pc/src/main_wide.h pc/src/sdl_*.c pc/src/ui_*.c pc/src/ui_*.h pc/src/settings.c pc/src/settings.h pc/src/window.c    # 2026-12-25: the view that grows upward and downward, too; shares sdl_main.c, ui_files.c, ui_api.h, ui_menu.c with assets3 (small edits only)

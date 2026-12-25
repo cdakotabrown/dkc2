@@ -26,3 +26,10 @@ Decided: the files written at the first start hold all of it (`program/seen_runn
 player's own ROM on the player's computer and are in no package. `tools/check_assets.py catalogue` fails on any byte in no file, and the program refuses a table that does not cover the whole game.
 Because: the original's behaviour is the reference. Would change it: the user wanting the folder to be less than the ROM; then reads outside it stay possible, and only plays find them.
 A folder made by an earlier version lacks those bytes: the program asks for the ROM once more.
+## 9. Frame pacing follows the display, on by default       2026-12-25, by the user after playing on Windows
+Question: on the user's screen (probably 165 Hz) the game looked as if it dropped frames; the program showed 60.0988 pictures a second by the computer's clock, whatever the display does.
+Decided: a setting "Frame pacing": `display` (the default) shows one frame of the game for each refresh, or each 2nd or 4th, when the display's rate is close to a whole multiple of the console's; the game then runs at the
+display's pace (about 0.16 % slower on 60.0 Hz) with the sound stretched to match. `original` is the console's pace as before. Where the rate does not fit (144, 165 Hz) the program falls back to `original`; in fullscreen it
+works with variable refresh and can switch the display to about 120 Hz. Never in `--parity`; the game's logic and memory stay identical frame by frame. Not wanted: blending frames.
+Because: the user chose it ("match display on by default sure"). It changes the game's real-time speed slightly, which the user knows. Would change it: the user hearing or feeling the difference.
+State: being built by the agent `pace`; not in the program yet.
