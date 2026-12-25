@@ -13,11 +13,11 @@ build/handoff/lead.md. The list of 2026-12-24 is kept below, ticked off.
 - [ ] Real Windows, macOS, a real display, a controller, rumble, sound by ear: never tried.
 
 ## For the user to decide
-- [ ] The name in LICENSE (proposal: build/scratch/release/LICENSE.proposed) and the git name and address for commits. Nothing is committed.
+- [x] LICENSE and commits: the name and no-reply address of the user's earlier public repository. First commit pushed 2026-12-25 on the user's word (public repository `dkc2`), after `make test` 19 of 19 and the audit. Each later push needs the user's word again.
 - [ ] docs/DECISIONS.md 7: is the knowledge about the sound chip's timing good enough to publish?
 - [ ] docs/DECISIONS.md 8: the asset files hold every byte of the ROM (needed so that the program behaves as the original): confirm, or the folder stays less than the ROM.
 - [ ] May the test of the boss fights that was declined run after all?
-- [ ] Publish kit/ and CLAUDE.md, too? Lines that name the public repository of an earlier project stay?
+- [ ] Publish kit/, too? (CLAUDE.md is published, the README needs its status table; kit/ is left out and excluded locally in .git/info/exclude, as in the earlier public project.)
 - [ ] The random-buttons fault also stands in an earlier project's tools/lua/random_input.lua: repair it there?
 
 # The list of 2026-12-24 (done unless said above)
