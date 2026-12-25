@@ -1,0 +1,53 @@
+808608 TitleFrame ; mode routine wrapper of title and demos
+80862A EndOfFrame ; play time, NMI on, wait
+8086F6 StartDemo
+8087E1 LoadLevel
+808819 LevelFrame ; upload program, then the level's frame program
+808837 SetActiveKongFar
+80883B SetActiveKong
+808889 MarkActiveKong
+80889C SwapActiveKongFar
+8088A0 SwapActiveKong
+8088A8 GetLevelNumber
+8088AB HideAllSprites
+8088BA HideUnusedSprites
+80895F CopyToVramFar
+808963 CopyToVram
+80897C ReadPadsFar
+808988 ReadPads
+808C2E SetBrightnessFar
+808C32 SetBrightness
+808C39 RunFadeFar
+808C3D RunFade
+808C82 WaitForFrame ; A = NMI handler
+808C9E SetModeAndWait ; A = mode routine
+808CA8 PrepareOamDmaFar
+808CAC PrepareOamDma
+808E4F NextRandomFar
+808E53 NextRandom
+808E6A ClearLevelMemory
+808EAE ClearAllMemory
+808F6C NewGameState
+809025 ReadDemoPads
+80F3C1 NmiHandler
+80F3E6 NmiLogicRunning
+B58006 LoadSong ; only loads: B5800C loads and plays
+B58021 PlayEffect
+8084F8 ResetRegisters ; C: kernel_start.c reset_registers (through 80858B)
+80858B ResetRegistersFar
+808591 ClearVram ; C: kernel_start.c clear_vram (through 8085B5)
+8085B5 ClearVramFar
+8085E4 Restart ; screen off, all memory cleared, logos
+8085EF OpenTitleAfterLogos ; LogosSeen = FFFF
+808712 PickDemo ; the next of three recordings; after the third: Restart
+8087B9 OpenCredits ; SetUpCredits, then mode 87C5
+8087C5 CreditsMode ; jml CreditsFrame
+8087C9 StartRecording ; probably: like StartDemo without DemoMode = 1; nothing refers to it
+8087D9 OpenMapOfGame ; A = $06B1, OpenMap
+808B19 WatchPauseCode ; four pairs of buttons (table 808B7C) held one after the other while paused: leaves the level; the end never seen running
+808B6F ShortDelay ; C: kernel.c short_delay
+808C13 ReportFault ; rtl; A = number. C: kernel.c report_fault_number
+808DFB KongPlacedHook ; rts
+808FFB GameBeginsHook ; rts
+808EEA StartNewGame
+808F04 StartLoadedGame

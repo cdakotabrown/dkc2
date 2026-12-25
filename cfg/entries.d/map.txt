@@ -1,0 +1,16 @@
+# shapes of the ground that only the table $B5CA58 names (docs/map.md)
+B5CC0C m16 x16
+B5CCF4 m16 x16
+B5CCAC m16 x16
+B5CCD0 m16 x16
+B5CC9B m16 x16
+B5CC95 m16 x16
+B5CC87 m16 x16
+B5CC81 m16 x16
+B5CBDA m16 x16
+B5CBF5 m16 x16
+B5CB9D m16 x16
+B5CBBA m16 x16
+B5CB63 m16 x16
+B5CAF8 m16 x16
+B5CB3D m16 x16

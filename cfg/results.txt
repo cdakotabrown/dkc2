@@ -1,0 +1,6 @@
+# Readers that tools/results.py sees after a call and that never run on the way from that call. Addresses only.
+# <routine with the NATIVE line> <register or flag: A X Y C Z N V> <the call after which it would be read> ; reason (needed)
+
+# $B3A627 is the call of BeginAnimation in ObjStartDefeat, which $B3D1A5 calls; from there the way back always ends with `sec`, `rts` ($B3D1D5),
+# so the `bcs` at $B3D0B1 is taken and `ldx $1E,y` at $B3D0B3 is not reached with this Y
+B9D0C6 Y B3A627 ; the reader $B3D0B3 lies behind a bcs that is always taken on the way from this call

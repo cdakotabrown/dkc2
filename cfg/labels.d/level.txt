@@ -1,0 +1,87 @@
+B58000 InitSound ; loader, program, common samples and effects
+B58003 QueueEffect ; A = voice << 8 | effect
+B58009 StartSong
+B5800C PlaySongNow
+B5800F PlaySongPart ; A = part << 8 | song
+B58012 SetSoundVolume ; A = percent, voice 5
+B58018 ChangeSongPart ; A = part
+B5801B SetSoundPitch ; A signed, voice 5
+B5801E RunEffectQueue ; once per frame
+B58088 PlayEffectIfFree
+B580CD VoiceBits
+B5816D ResetEffects
+B58191 InitSoundNear
+B581AC StartSoundProgram
+B581FB SendToApu ; X = value << 8 | command
+B58213 UploadSoundLoader
+B5825C UploadSongData
+B58277 UploadSongEffects
+B5828F UploadSoundProgram
+B582A9 UploadCommonSamples
+B582D1 UploadSamples
+B583FB UploadBlock
+B5840D UploadToApu
+B58469 UploadSongSamples
+B59C00 LoadCurrentPicture ; C = 1: no room
+B59C52 DrawLateSprites
+B59CAE DrawSpriteAt ; Y object, X, A = x, y in 1/16 pixels
+B59CCB DrawObject
+B59D3E QueueTiles
+B59DC5 DrawPicturePlain
+B59F40 DrawAllSprites
+B5A190 HighMasks
+B5A194 HighXBits
+B5A214 DrawPicture0Short
+B5A22F DrawPicture0
+B5A3B3 DrawPictureHShort
+B5A3CE DrawPictureH
+B5A567 DrawPictureVShort
+B5A582 DrawPictureV
+B5A718 DrawPictureHVShort
+B5A733 DrawPictureHV
+B5A8DA SortSprites
+B5A919 SendSpriteTiles
+B5A950 FetchBackColumn
+B5AA5F CopyBackColumn
+B5AA88 SendBackColumn
+B5AAE6 FetchBackRow
+B5AC25 SendBackRow
+B5AC9C FetchColumnSideways
+B5ADD8 SendLayerColumn
+B5AE41 SendSecondColumn ; never used
+B5AEA7 FetchRowSideways
+B5B00B SendLayerRow
+B5B085 SendSecondRow ; never used
+B5B0FC FetchColumn16
+B5B20D FetchRow16
+B5B317 UpdateLayer16
+B5B322 FetchColumn80
+B5B43A FetchRow80
+B5B54A UpdateLayer80
+B5B555 FetchColumn96
+B5B66D FetchRow96
+B5B77D UpdateLayer96
+B5B788 FetchColumn32
+B5B89A FetchRow32
+B5B9A5 UpdateLayer32
+B5B9B0 UpdateLayerSideways
+B5B9BB UpdateBackLayer
+B5B9C4 UpdateTwoLayers ; never used
+B5B9ED DrawFirstScreen
+B5B9F1 DrawFirstScreenNear
+B5BA99 FetchNewColumns
+B5BADE SendNewColumns
+B5BAEF LayoutMaps ; 21 x 24 bits
+B5BB2E LayoutBlocks ; 21 x 24 bits
+B5BB6D LayoutVram
+B5BB97 LayoutTerrain ; 21 x 24 bits
+B5BBD6 LayoutBlockCounts
+B5BC00 LayoutTerrainRoutines
+B5BC2A LayoutTileSets
+B5BC54 LayoutMapFlags
+B5BC7E LayoutMapParts
+B5BCA8 SetLayout ; A = layout
+BC8000 Pictures ; 4 bytes each: address, depth
+B58015 UnusedSoundEntry ; jmp to an rtl. C: sound.c
+B58024 PlayOnVoice5 ; never called. C: sound.c play_on_voice_5
+B581B7 StartSoundProgramAt6E3 ; never called. C: sound.c

@@ -1,0 +1,202 @@
+# <CPU address> <UniqueName> ; comment (docs/pmove.md)
+B8C01F KongNoAction
+B8C020 KongNoActionUp
+B8C023 KongFlyFreeUp
+B8C02F KongFreeSpeed
+B8C048 KongNoActionUpRiding
+B8C049 KongParrotUp
+B8C052 KongLiftUp
+B8C060 KongClimbUp
+B8C07F KongClimbUpTwo
+B8C09E KongNoActionUpRope
+B8C09F KongParrotLandsSlowly
+B8C0B2 KongClimbUp1c
+B8C0B5 KongEnguardeUp
+B8C0BD KongUpdraftUp
+B8C0C7 KongDuck
+B8C0EE KongHopOntoRope
+B8C10E RopeBelow
+B8C13E KongStayDucked
+B8C144 KongFlyFreeDown
+B8C14C KongParrotDown
+B8C153 KongLiftDown
+B8C15D KongClimbDown
+B8C178 KongClimbDownTwo
+B8C193 KongNoActionDownRope
+B8C194 KongSwimDown
+B8C19F KongParrotLandsFast
+B8C1B2 KongClimbDown1c
+B8C1B5 KongEnguardeDown
+B8C1BD KongUpdraftDown
+B8C1C7 KongWalkLeft
+B8C1D6 KongSpeedOfSnake
+B8C1F0 KongWalkSpeed
+B8C220 KongNoActionLeftRoll
+B8C221 KongTurnRollLeft
+B8C246 KongFlyFreeLeft
+B8C259 KongSteerShotLeft
+B8C268 KongLiftLeft
+B8C281 KongLeaveRopeLeft
+B8C301 KongActionRopeTurnLeft
+B8C305 KongRopeTurnLeft
+B8C32A KongHangLeft
+B8C349 KongSwimLeft
+B8C368 KongHoneyLeft
+B8C37E KongEnguardeLeft
+B8C386 KongUpdraftLeft
+B8C394 KongFaceLeft
+B8C39E KongBrakeThrownLeft
+B8C3AA KongBrakeDashLeft
+B8C3B6 KongWalkRight
+B8C3C1 KongNoActionRightRoll
+B8C3C2 KongTurnRollRight
+B8C3E7 KongFlyFreeRight
+B8C3F6 KongSteerShotRight
+B8C401 KongLiftRight
+B8C412 KongLeaveRopeRight
+B8C491 KongRopeTurnRight
+B8C4B6 KongHangRight
+B8C4D1 KongSwimRight
+B8C4EC KongHoneyRight
+B8C502 KongEnguardeRight
+B8C50A KongUpdraftRight
+B8C514 KongFaceRight
+B8C51E KongBrakeThrownRight
+B8C52B KongBrakeDashRight
+B8C537 KongGetOff
+B8C559 KongAskToSwap
+B8C55F KongJump
+B8C59B KongBeginJump
+B8C5FA KongRememberJump
+B8C60A KongFlap
+B8C642 KongFlapSpeed
+B8C65A KongLeapOffRope
+B8C6A4 KongNoActionBRopes
+B8C6A5 KongJumpOffLevelRope
+B8C705 KongJumpOut
+B8C76F KongSwimUp
+B8C7C0 KongStrokeKind
+B8C7D9 KongJumpOffHoney
+B8C81B KongAwaySpeed
+B8C82C KongAwayHeld
+B8C83D KongTeamUp
+B8C87C KongCannotTeamUp
+B8C890 KongRideCharge
+B8C90D KongWeb
+B8C96A KongAimWeb
+B8C99A KongCountWebs
+B8C9C8 KongPickUpOrRoll
+B8CA07 KongStartRollAnimation
+B8CA16 KongSpin
+B8CA68 KongRollAgain
+B8CA87 KongRideY
+B8CA9A KongShoot ; inside KongRideY
+B8CB05 KongStrikeRiding
+B8CB35 KongParrotShoots
+B8CB64 KongRunOnly
+B8CB68 KongTeamThrow
+B8CB80 KongRunOnRope
+B8CB8C KongPickUp
+B8CC14 KongRunWithY
+B8CC32 KongBeginRoll
+B8CC70 KongRunCarrying
+B8CC74 KongEnguardeY
+B8CC87 KongReadyY
+B8CC93 KongStabSwimming
+B8CCBE KongWebL
+B8CCC7 KongWebR
+B8CCD0 KongWebIfSquitter
+B8CCDD KongAskForPause
+B8CD07 KongFlyFreeEnd
+B8CD21 KongReadyStart
+B8CD2A KongPlayerIsReady
+B8CD6F KongSwapOnLand
+B8CD97 NoRoomBeside
+B8CDE8 KongChangePlacesInWater
+B8CE09 KongStopWalking
+B8CE0E KongNoActionNoXRoll
+B8CE0F KongFlyFreeNoX
+B8CE14 KongLiftNoX
+B8CE19 KongNoActionNoY
+B8CE1C KongEndDuck
+B8CE34 KongFlyFreeNoY
+B8CE39 KongParrotNoY
+B8CE42 KongLiftNoY
+B8CE47 KongClimbNoY
+B8CE4C KongSwimNoDown
+B8CE57 KongParrotLands
+B8CE68 KongSwimNoY
+B8CE6D KongEndHighJump
+B8CE73 KongNoActionNoB
+B8CE74 RisingGravityFar ; rtl; never called
+B8CE78 RisingGravity
+B8CE95 FallingGravityFar ; rtl
+B8CE99 FallingGravity
+B8CEB6 NormalFallMaxFar ; rtl
+B8CEBA NormalFallMax
+B8CEE7 FastFallMax
+B8CF14 KongNoActionNoBRoll
+B8CF15 KongWalkWithoutY
+B8CF23 KongLetGoOfThing
+B8CF4B TurnToGoalSpeed
+B8CF5E EndOfRise
+B8CF68 ApplyGravity
+B8CF7F MoveFreeFar ; rtl
+B8CF83 MoveFree
+B8CFB2 OldFlatGround ; never called: ground at y = $0252
+B8CFD4 ApproachVyFar ; rtl
+B8CFD8 ApproachVy
+B8D010 ApproachVxFar ; rtl
+B8D014 ApproachVx
+B8D053 SpeedStepOfSecondTable ; never called: A = number in the second half of SpeedSteps, Y = difference
+B8D059 SpeedSteps ; 43 addresses: A = difference, returns the part of it that is added; 26 = 0
+B8D199 CountDownProtection
+B8D1B5 Blink
+B8D1E4 PauseObjectsFar ; rtl
+B8D1E8 PauseAllObjects
+B8D1F0 EndPauseFar ; rtl
+B8D1F4 EndPause
+B8D1FB ProtectFar ; rtl
+B8D1FF Protect
+B8D20F ProtectAndBlink
+B8D225 StayInPicture
+B8D246 SlopeSpeedNoIceFar ; rtl
+B8D24A SlopeSpeed
+B8D25A SlopeSpeedNoIce
+B8D2C1 SpeedWithin
+B8D2D2 SlopesSteep ; 8 records of 3 words by steepness: push, slowest, fastest (1/256 pixel per frame)
+B8D302 Slopes ; the same
+B8D332 SlopesIce ; the same
+B8D362 OnUprightRope
+B8D36D OnLevelRope
+B8D378 RopesHereAndAhead
+B8D3E2 FindRope
+B8D47C GroundYFar ; rtl
+B8D480 GroundY
+B8D484 YOfHeight
+B8D497 GroundYBeside
+B8D4AE ThrowCarried ; rtl
+B8D5AF ThrowGround
+B8D5C2 StepBack
+B8D5E0 MoveAndCollideFar ; rtl
+B8D5E6 MoveAndCollide
+B8D7EE SpeedOnSlope ; 8 words by steepness: speed downwards of what stands on the ground
+B8D7FE MoveXOnly
+B8D817 MoveYOnly
+B8D830 MoveXWithPlatform
+B8D8BA RequestFar ; rtl
+B8D8BE Request
+B8D8D1 NewTrailFar ; rtl
+B8D8D5 NewTrail
+B8D8D7 NewTrailTo
+B8D96B TrailStep
+B8D979 TrailStepRight ; A >= 0
+B8D99E StepOnTrail
+B8DA65 TrailLookBack
+B8DA84 TrailSetAnimation
+B8DA8F TrailChangeAnimation
+B8DA94 TrailTurn
+B8DB27 TrailLookAsOnTrail
+B8DB36 TrailAnimations ; 17 addresses, index TrailFollowKind; 0-11 are used
+B8DB58 TrailFollowKind
+B8DDB1 TrailSidestep

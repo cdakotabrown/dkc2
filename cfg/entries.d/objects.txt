@@ -1,0 +1,87 @@
+# code of the object types that nothing in the listing leads to (docs/objects.md: Never decoded)
+# <CPU address> m16 x16
+B389D9 m16 x16    ; late call of type $118, put in at $B389D0
+B398D7 m16 x16    ; through $0A8A, set at $B399FA
+B3992E m16 x16    ; through $0A8A, set at $B399CA
+B39E24 m16 x16
+B3A5AD m16 x16
+B3A5B3 m16 x16
+B3A74E m16 x16
+B3A755 m16 x16
+B3A7B6 m16 x16
+B3A7DD m16 x16
+B3A84A m16 x16
+B3A8F8 m16 x16
+B3A95C m16 x16
+B3A9CE m16 x16
+B3AA33 m16 x16
+B3ABA9 m16 x16
+B3ABB6 m16 x16
+B3ABD8 m16 x16
+B3AC22 m16 x16
+B3AC77 m16 x16
+B3ACF1 m16 x16
+B3AD3E m16 x16
+B3ADAF m16 x16
+B3B092 m16 x16
+B3B0CF m16 x16
+B3B14D m16 x16
+B3B16E m16 x16
+B3B41D m16 x16
+B3B45D m16 x16
+B3B47A m16 x16
+B3B490 m16 x16
+B3B4E8 m16 x16
+B3B5B4 m16 x16
+B3B5E8 m16 x16
+B3B622 m16 x16
+B3B65C m16 x16
+B3B681 m16 x16
+B3B6D5 m16 x16
+B3B709 m16 x16
+B3B73A m16 x16
+B3B944 m16 x16
+B3B9A7 m16 x16
+B3B9B3 m16 x16
+B3B9BE m16 x16
+B3BA04 m16 x16
+B3BA48 m16 x16
+B3BA88 m16 x16
+B3BAC2 m16 x16
+B3BAD2 m16 x16
+B3BAEB m16 x16
+B3BAEE m16 x16
+B3BAFD m16 x16
+B3BB19 m16 x16
+B3BB1C m16 x16
+B3BB7B m16 x16
+B3BBC6 m16 x16
+B3BBE3 m16 x16
+B3BC19 m16 x16
+B3BC25 m16 x16
+B3BC31 m16 x16
+B3BC4B m16 x16
+B3BC68 m16 x16
+B3BC84 m16 x16
+B3BCA3 m16 x16
+B3BCD0 m16 x16
+B3BCE3 m16 x16
+B3BD01 m16 x16
+B3BE59 m16 x16
+B3BE63 m16 x16
+B3BE6C m16 x16
+B3BE7C m16 x16
+B3BE87 m16 x16
+B3C094 m16 x16
+B3C0B4 m16 x16
+B3C118 m16 x16
+B3C151 m16 x16
+B3C1D2 m16 x16
+B9E5F4 m16 x16    ; animation routine of type $1E8 (docs/objects.md)
+B9E535 m16 x16    ; called by animation $194
+B9E69E m16 x16    ; called by animation $194
+B9E6AA m16 x16    ; called by animation $194
+B9E6E7 m16 x16    ; animation routine of the fish ($20C, $210)
+B9E6FB m16 x16    ; sets the animation routine $B9E705
+B9E705 m16 x16    ; set by $B9E6FD
+B389F0 m16 x16    ; the end of $B389D9 behind its `plp` (the widths are those of the `php` at $B389E9); runs in level 155, seeds 1-3

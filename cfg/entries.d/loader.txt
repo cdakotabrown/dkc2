@@ -1,0 +1,14 @@
+# code that the code map missed. Called from code of bank $B4 that is not decoded either ($B491CF, $B4C146, $B4A296), from $80FB9E and $B8A215
+BBC5AB m16 x16
+BBC5F4 m16 x16
+BBC5CC m16 x16
+BBBEA0 m16 x16
+# steps of scenes: only the lists behind $BBC18D name them
+BBC30B m16 x16
+BBC321 m16 x16
+BBC33A m16 x16
+BBC344 m16 x16
+BBC406 m16 x16
+# collision: $BCFCA5 is only reached through [$09F9]
+BCFB2C m16 x16
+BCFCA5 m16 x16

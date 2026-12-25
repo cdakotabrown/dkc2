@@ -1,0 +1,22 @@
+# <hex address> <hex size> <name> ; meaning (docs/enemy.md). What other areas have named already is not here
+0529 2 StageFrameProgram ; frame program of the stage played ($0515 + $14, docs/loader.md)
+08B8 2 SecretTask ; what the hidden task of stages $03 and $1B is at
+08BA 1 SecretBananas ; low half of the counter of bananas when the last part of the task was done
+08BB 1 SecretPart ; parts of the task done
+0971 1 LivesComing ; in Lives already, but still on their way over the screen
+0972 1 LivesToTake ; taken off Lives already, but not yet off the counter
+0973 2 LivesTime ; frames the counter of lives is still shown
+0975 2 LivesFrame ; its picture: the Kong's face
+0977 2 LivesPicture ; the one that is in VRAM
+0979 2 LivesHeight ; how far the counter has come into the picture, 1/16 pixel
+097B 2 LettersShown ; object that shows the four letters found, 0 = none
+097D 2 CoinShown ; coin whose number is shown, 0 = none
+09F7 2 ContactArgument ; the argument of kong_contact()
+0D5A 2 GhostObject ; object of type $0BC, 0 = none
+0D5C 1 OpponentsAhead ; race: number of the next opponent; bit 7: it has not begun or is over
+0D5D 1 RacePlaceShown ; 0 = the counter does not show the place
+0D5E 2 KongCar ; the car that the Kongs ride in, 0 = none
+19AD 1 SparksLeft ; how many more sparks of cars there may be (probably)
+19B0 2 WheelNoiseNow ; 0 none, $8000 on the ground, $8001 in the air
+19B2 2 SwarmCount ; low byte: members of the swarm in this frame; high byte: there were some already (probably)
+19B4 6 SwarmTiles ; three words: first tile and palette of a picture, bit 15: the picture is there; 0 = not taken

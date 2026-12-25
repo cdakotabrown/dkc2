@@ -1,0 +1,72 @@
+# <hex address> <hex size> <name> ; meaning, unit (docs/map.md)
+# scratch of the look at the ground: $32/$34 the place that is asked for, $36/$3A/$3C heights
+0062 2 AskingObject ; X of who asks for the ground, given back at the end
+00A2 2 GroundX ; x in the block, 0-31, mirrored if the block or the shape is
+00A4 2 GroundRow ; height of the block's lower edge, - $6200
+00A6 2 GroundPointX ; x in the block, 0-31
+00A8 2 GroundWord ; the word of the map
+00AA 2 GroundShape ; address of the shape's routine
+# camera
+054D 2 StageCamera ; from the stage's header: camera sets, low byte on foot, high byte with an animal
+054F 1 StageCameraWays ; low 4 bits: 0 normal, 1 sways like a ship, 2 does not look at the ground
+0550 1 StageStartShift ; where the picture starts, from the Kong: bits 4, 5 128 pixels right, left; 6, 7 down, up
+0A90 2 ChecksumAt ; frames since the level began; $8000 = the check of the program is through
+0A98 2 FollowedObject
+0A9E 2 PrevFollowedY ; pixels
+0AA0 4 PrevTargetX ; 1/256 pixel
+0AA4 4 PrevTargetY
+0AA8 2 RoomLeft ; what the picture may show now, pixels
+0AAA 2 RoomRight
+0AAC 2 RoomTop
+0AAE 2 RoomBottom
+0AB2 2 ProgramChecksum
+0AB6 2 CameraSets ; as StageCamera
+0ABA 2 LastZone ; number * 2 of the last zone
+0ABC 2 CurrentZone ; the followed object is in it, 0 = none
+0ABE 4 FollowedX ; 1/256 pixel, kept inside the level
+0AC2 4 FollowedY
+0AC6 2 StepLimitX ; how fast the speed may change, 1/256 pixel per frame
+0AC8 2 EaseX ; bytes: shifts for the change of speed and for the way that is left
+0ACA 2 StepLimitY
+0ACC 2 EaseY
+0AD6 4 CameraFineX ; 1/256 pixel
+0ADA 4 CameraFineY
+0ADE 4 CameraTargetX ; where it wants to be, 1/256 pixel
+0AE2 4 CameraTargetY
+0AE6 2 LastGroundY ; pixels of CameraTargetY when the ground below was last known
+0AF4 2 JumpRoom ; in the air: how far above its line the Kong may get before the picture goes up, less $38 pixels
+0AF6 2 ShakeX ; 1/256 pixel per frame, halved every 4 frames
+0AF8 2 ShakeY
+0AFA 2 ShakeSigns ; bit 14 x, bit 15 y
+0D26 2 SlopeWay ; sloping zones: scratch
+0D28 2 SlopeNow
+0D2A 2 SlopeLength
+# world maps
+08FE 2 FallScene ; K. Rool's fall: 0, 1 to the first and second blow on the island, 2 into the water, 3 the splash. In the lost world: the change of its picture
+# bananas
+0D2C 2 BananaTile ; as in OAM: palette, priority, first tile
+0D2E 2 FirstGroup ; where drawing begins: near the picture's upper left corner
+0D30 2 ShownKinds ; always 1
+0D32 2 BananaLeftOver1 ; written, never read
+0D36 2 BananaLeftOver2 ; the same
+0D3A 4 TakerLeft ; two boxes that take bananas
+0D3E 4 TakerTop
+0D42 4 TakerWidth ; 0 = none
+0D46 4 TakerHeight
+# zones of the camera: 128 words each, index = number * 2, 0 is the whole level; pixels
+7E8D28 100 ZoneLeft
+7E8E28 100 ZoneRight
+7E8F28 100 ZoneTop
+7E9028 100 ZoneBottom
+7E9128 100 ZoneKind ; low byte: bits 0-1 neighbours below, $0C to the right (4 one, 8 two), $20 not entered, $40 sloping, $A0 not seen; high byte: neighbour to the right
+7E9228 100 ZoneToLeft ; two neighbours: number, a byte each
+7E9328 100 ZoneToUpper
+7E9428 100 ZoneToLower
+7FA632 C00 BananaGroups ; 16 bytes each
+7FB232 2400 BananaBits ; a word for each column of bananas, bit 15 = upper row
+7FD632 2 FlyingLast ; offset of the last flying banana, $FFFE = none
+7FD634 40 FlyingX ; on the screen, 1/256 pixel
+7FD674 40 FlyingXSpeed
+7FD6B4 40 FlyingY
+7FD6F4 40 FlyingYSpeed
+7FD734 2 BananaWorthLess1 ; decimal: 0 = one banana counts 1; $9998 = -1

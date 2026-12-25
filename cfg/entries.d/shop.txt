@@ -1,0 +1,41 @@
+# shop: code that is only reached by addresses in memory or in tables (docs/shop.md)
+# the steps of the talk screens ($079C, $067A) and what the menus' lines do (tables $B4CC4D-$B4CD46)
+B49E48 m16 x16
+B49F61 m16 x16
+B4A00D m16 x16
+B4A02D m16 x16
+B4A088 m16 x16
+B4A0A8 m16 x16
+B4A0B5 m16 x16
+B4A135 m16 x16
+B4A26F m16 x16
+B4A288 m16 x16
+B4A2A4 m16 x16
+B4A2BC m16 x16
+B4A313 m16 x16
+B4A333 m16 x16
+B4A371 m16 x16
+B4A391 m16 x16
+B4A3EE m16 x16
+B4A483 m16 x16
+B4A4D9 m16 x16
+B4A5E7 m16 x16
+B4A673 m16 x16
+B4A87F m16 x16
+B4A98C m16 x16
+B4A9DB m16 x16
+B4AA2A m16 x16
+B4AA79 m16 x16
+# pictures that move behind the talk (word 7 of the records at $B4CD65)
+B4B7CA m16 x16
+B4B82A m16 x16
+B4B82B m16 x16
+# the secret codes of the map ($B4CF21)
+B4B43D m16 x16
+B4B48D m16 x16
+B4B4B3 m16 x16
+# never called
+B4A840 m16 x16
+B4B591 m16 x16
+# second round: the rts of the unused sprite list routine $B4B591 (after its plp; any width)
+B4B62C m16 x16

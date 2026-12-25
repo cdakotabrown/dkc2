@@ -1,0 +1,18 @@
+# area bank6b (docs/bank6b.md): the scripts of the fights, the flying sword (level $21) and the great bird (level $09). Other fights, talk screens and maps use the same bytes for other
+# things; what area shop and area anim have named keeps that name. In these fights: 0650 scratch, 0652 hits left, 0654 object of the boss, 0658 counts, 065A where the script begins again (sword:
+# frames until the next barrel), 065C/065E next animations (sword: boxes left / what has touched it), 0660/0662 place without the trembling, 06A1/06A3/06A5 flags, 06E1-06E7 sway, 06E9 frames of anger
+06D1 2 EggSide ; pixels: the egg in the claws, across from the bird
+06D3 2 EggsLost ; in a row, without hitting the bird: at 2 the rain is over
+06D5 2 WayAt ; bank $B6: the next step (x, y) of the way the sword flies
+06D7 2 WayFirst
+06D9 2 WayEnd
+06DB 2 WayWait ; frames until the next step
+06DD 2 WayEvery
+06DF 2 WayTime ; frames that this part of the fight still takes
+06EF 2 PiecesLeft ; pieces of a beaten boss that are still to be made
+06F1 2 PieceAt ; bank $BA: the next one
+0723 2 RunTurn ; the captain runs: number for turn_xspeed
+0725 2 RunEnd ; x where he brakes
+072F 2 DustWait ; frames until he raises dust again
+0759 2 SwordGlow ; object under the sword, on the lava; 0 = none
+0767 2 FallError ; of the egg that falls: rest of 1/n pixel

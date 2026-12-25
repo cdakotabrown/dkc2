@@ -1,0 +1,249 @@
+# bank $BE: contacts, movement programs, counters, coins and letters, the car and the race, some enemies (docs/enemy.md)
+BEB800 RunEnemyType ; type routine, ends with jml [$05A9]; C: enemy.c run_enemy_type
+BEB806 EnemyRoutines ; data: the routine of each kind, 18 addresses
+BEB82A EnemyJumpByState ; rts of its own kind: jumps through the table behind the call, by the low byte of the state; C: enemy.h begin_type
+BEB849 LeaveIfFarAndEnd ; jsl, then jml [$05A9]
+BEB850 ThingCoin ; type routine, ends with jml [$05A9]; C: enemy_prizes.c coin
+BEB87C CoinCollected ; C: enemy_prizes.c coin_collected
+BEB8EF CoinFlies ; C: enemy_prizes.c coin_flies
+BEB94D CoinLeaves ; C: enemy_prizes.c coin_leaves
+BEB992 CoinInBonus ; C: enemy_prizes.c coin_in_bonus
+BEBA2C CoinBonusLeaves ; C: enemy_prizes.c coin_bonus_leaves
+BEBA3C CoinHiddenBegins ; C: enemy_prizes.c coin_hidden_begins
+BEBA7D CoinOfSecret ; C: enemy_prizes.c coin_of_secret
+BEBA99 ThingLetter ; type routine, ends with jml [$05A9]; C: enemy_prizes.c letter
+BEBAAA LetterLies ; C: enemy_prizes.c letter_lies
+BEBB2A LettersToVram ; C: enemy_prizes.c letters_to_vram
+BEBB6E LettersStop ; C: enemy_prizes.c letters_stop
+BEBBCA LettersLeave ; C: enemy_prizes.c letters_leave
+BEBC07 LettersBecomeLife ; C: enemy_prizes.c letters_become_life
+BEBCB2 LetterFlight ; rts; C: enemy_prizes.c flight
+BEBD0F FindFlight ; C: enemy_prizes.c find_flight
+BEBD2A PartOfFlight ; C: enemy_prizes.c part_of_flight
+BEBD4C LetterFlightFields ; data: offsets of the fields place, x, y, goal, 4 bytes for each letter
+BEBD5C QueueUpload ; rts; C: enemy_prizes.c queue_upload
+BEBD8E StrikeFirstFar ; rtl; C: enemy_contact.c strike_first_far
+BEBD92 StrikeFirst ; rts; C: enemy_contact.c strike_first
+BEBDC1 TouchesThisObject ; rtl; C: enemy_contact.c touches_this_object
+BEBE06 FlashBetween ; rts; C: enemy_contact.c flash
+BEBE14 StruckByFar ; rtl; C: enemy_contact.c struck_by_far
+BEBE18 StruckBy ; rts; C: enemy_contact.c struck_by
+BEBE4D KongCan ; rtl; C: enemy_contact.c kong_can
+BEBE6D TouchedAtAll ; rtl; C: enemy_contact.c touched_at_all
+BEBE8B EnemyContactPlain ; rtl; C: enemy_contact.c contact_plain
+BEBE8E EnemyContact ; rtl; C: enemy_contact.c contact
+BEBEA3 ContactNextRule ; C: enemy_contact.c next
+BEBEAD ContactJudge ; C: enemy_contact.c judge
+BEBF23 ContactRules ; data: 4 sets of 8 rules, one for each attack
+BEBF63 RuleSwarm ; rtl; C: enemy_contact.c rule_swarm
+BEC014 RuleThrowsFromAbove ; rtl; C: enemy_contact.c rule_throws_from_above
+BEC01E RuleThrows ; rtl; C: enemy_contact.c rule_throws
+BEC02A RulePlain ; rtl; C: enemy_contact.c rule_plain
+BEC085 RuleRoll ; rtl; C: enemy_contact.c rule_roll
+BEC141 FromAbove ; rts; C: enemy_contact.c from_above
+BEC169 RuleJump ; rtl; C: enemy_contact.c rule_jump
+BEC1D6 RuleSet3 ; rtl; C: enemy_contact.c rule_3
+BEC21D RuleSet4Set3 ; rtl; C: enemy_contact.c rule_4_set3
+BEC267 RuleSet4 ; rtl; C: enemy_contact.c rule_4
+BEC2B1 KongLooksHere ; rts; C: enemy_contact.c kong_looks_here
+BEC2C0 RuleAnimalStrike ; rtl; C: enemy_contact.c rule_animal_strike
+BEC359 RuleAnimalJump ; rtl; C: enemy_contact.c rule_animal_jump
+BEC410 RuleAlways ; rtl; C: enemy_contact.c rule_always
+BEC442 KongIsThrown ; C: enemy_contact.c thrown
+BEC452 HurtKong ; rtl; C: enemy_contact.c hurt_kong
+BEC4BA AskHurt ; rts; C: enemy_contact.c ask_hurt
+BEC4D6 AnimalOnlyTold ; rts; C: enemy_contact.c animal_only_told
+BEC500 BeatenQuietly ; C: enemy_contact.c beaten_quietly
+BEC508 EnemyIsBeaten ; C: enemy_contact.c beaten
+BEC52D KongBounces ; C: enemy_contact.c bounced
+BEC58D BeatenByCar ; C: enemy_contact.c beaten_by_car
+BEC5A4 ContactEffect ; rts; C: enemy_contact.c contact_effect
+BEC5BC FlyToCounter ; rtl; C: enemy_counters.c fly_to_counter
+BEC5FA FlyOn ; rtl; C: enemy_counters.c fly_on
+BEC61B EighthOfWay ; C: enemy_counters.c part_of_way
+BEC63E LivesArrive ; rtl; C: enemy_counters.c lives_arrive
+BEC64C AddFlyingLives ; rtl; C: enemy_counters.c add_flying_lives
+BEC659 AddLives ; rtl; C: enemy_counters.c add_lives
+BEC66F LoseLife ; rtl; C: enemy_counters.c lose_life
+BEC678 TakeLife ; rtl; C: enemy_counters.c take_life
+BEC689 ShowBananas ; rtl; C: enemy_counters.c show_bananas
+BEC695 DrawCounters ; rtl; C: enemy_counters.c draw_counters
+BEC6D6 DrawRacePlace ; rts; C: enemy_counters.c draw_race_place
+BEC702 DrawTimer ; rts; C: enemy_counters.c draw_timer
+BEC719 DrawLives ; rts; C: enemy_counters.c draw_lives
+BEC7B9 DrawLivesNumber ; rts; C: enemy_counters.c draw_lives_number
+BEC7FB DrawLivesPicture ; rts; C: enemy_counters.c draw_lives_picture
+BEC81F DrawDigit ; rts; C: enemy_counters.c draw_digit
+BEC84B DrawBananas ; rts; C: enemy_counters.c draw_bananas
+BEC8F8 DrawLetters ; rts; C: enemy_counters.c draw_letters
+BEC93A DrawCoins ; rts; C: enemy_counters.c draw_coins
+BEC96A MakeLarge ; rts; C: enemy_counters.c make_large
+BEC985 SpriteLargeBits ; data: bits of the second sprite table, by the sprite
+BEC995 PutLeftOrRight ; rts; C: enemy_counters.c put_left_or_right
+BEC9B0 SpriteLeftBits ; data: the same, for left of the picture
+BEC9C0 Bubbles ; rtl; C: enemy_counters.c bubbles
+BEC9D4 MoveBubbles ; rts; C: enemy_counters.c move_bubbles
+BEC9E7 MoveBubble ; rts; C: enemy_counters.c move_bubble
+BECA9F BubbleParts ; data: 5 pairs: way aside, frames; 1 byte more
+BECAAA SignedByte ; rts; C: enemy_counters.c signed_byte
+BECAB7 NewBubble ; rts; C: enemy_counters.c new_bubble
+BECB1F SetBubble ; rts; C: enemy_counters.c set_bubble
+BECB3A FreeBubble ; C: enemy_counters.c free_bubble
+BECB48 DrawBubbles ; rts; C: enemy_counters.c draw_bubbles
+BECBA0 ThingHolderOrBarrier ; type routine, ends with jml [$05A9]; C: enemy_race.c holder_or_barrier
+BECBE2 CatchCar ; C: enemy_race.c catch_car
+BECC9B HoldCar ; C: enemy_race.c hold_car
+BECCB1 HolderEnds ; C: enemy_race.c holder_ends
+BECCDD ThrowCar ; C: enemy_race.c throw_car
+BECDE2 ThingSwitchBarrel ; type routine, ends with jml [$05A9]; C: enemy_race.c switch_barrel
+BECE4C SwitchBlinks ; C: enemy_race.c switch_blinks
+BECE8D ThingSpark ; type routine, ends with jml [$05A9]; C: enemy_car.c spark
+BECEE5 PlaceSpark ; rts; C: enemy_car.c place_spark
+BECF27 SparkPlaces ; data: x of the sparks by the tilt, y from $BECF4D on
+BECF73 ThingCar ; type routine, ends with jml [$05A9]; C: enemy_car.c car
+BECFFD MakeDriver ; C: enemy_car.c make_driver
+BED024 DriverScripts ; data: number for spawning the driver, by his number in the race
+BED0D4 TellKong ; C: enemy_car.c tell_kong
+BED2CA WheelNoise ; rts; C: enemy_car.c wheel_noise
+BED34D OpponentDrives ; C: enemy_race.c opponent_drives
+BED3CB RaceTactics ; C: enemy_race.c race_tactics
+BED425 LosePlace ; rts; C: enemy_race.c lose_place
+BED44C Rammed ; rts; C: enemy_race.c rammed
+BED511 OpponentOut ; C: enemy_race.c opponent_out
+BED569 BumpCars ; C: enemy_race.c bump
+BED604 OpponentEnds ; C: enemy_race.c opponent_ends
+BED6A9 ReadOpponentScript ; rts; C: enemy_race.c read_opponent_script
+BED74E FindInScript ; C: enemy_race.c find_in_script
+BED794 CarEnds ; C: enemy_car.c car_ends
+BED7C7 StartCar ; C: enemy_car.c start_car
+BED8DA KongsChanged ; C: enemy_car.c kongs_changed
+BED914 DriverIsLost ; C: enemy_car.c driver_is_lost
+BED92E LastKongIsLost ; C: enemy_car.c last_kong_is_lost
+BED956 TiltCar ; rts; C: enemy_car.c tilt_car
+BED9C2 TiltOne ; C: enemy_car.c tilt_one
+BED9E3 ShowTilt ; C: enemy_car.c show_tilt
+BED9EF TiltOfGround ; data: by the kind of slope
+BED9FD SeatRiders ; rts; C: enemy_car.c seat_riders
+BEDA4E SeatRider ; C: enemy_car.c seat
+BEDAB8 PassengerPlaces ; data: words x by tilt, two rows; y from $BEDADE on
+BEDB50 WatchKong ; C: enemy_car.c watch_kong
+BEDB9C JumpWithKong ; C: enemy_car.c jump_with_kong
+BEDBE2 JumpOut ; C: enemy_car.c jump_out
+BEDC2B SteerByPad ; rts; C: enemy_car.c steer_by_pad
+BEDC5A PadSpeeds ; data: 5 words, what the pad adds
+BEDC64 CarPhysicsJump ; rts; C: enemy_car.c car_physics_jump
+BEDCA5 CarPhysics ; rts; C: enemy_car.c car_physics
+BEDCC3 CarGravity ; rts; C: enemy_car.c car_gravity
+BEDCD8 CarSpeed ; rts; C: enemy_car.c car_speed
+BEDDF1 SlopeSpeeds ; data: 12 words, by the kind of slope
+BEDE09 RollCar ; rts; C: enemy_car.c roll_car
+BEDF6B SlopeCosines ; data: 7 bytes, by the kind of slope
+BEDF72 MoveDown ; C: enemy_car.c move_down
+BEDF8A MakeSparks ; rts; C: enemy_car.c make_sparks
+BEE010 NewSpark ; rts; C: enemy_car.c new_spark
+BEE024 ReadTrack ; rts; C: enemy_car.c read_track
+BEE07E ThingHuntingGhost ; type routine, ends with jml [$05A9]; C: enemy_things.c hunting_ghost
+BEE0DD MakeTimer ; C: enemy_things.c make_timer
+BEE1A6 GhostHunts ; C: enemy_things.c ghost_hunts
+BEE284 GhostFades ; C: enemy_things.c ghost_fades
+BEE2D9 ThingTimer ; type routine, ends with jml [$05A9]; C: enemy_things.c timer
+BEE3E8 CountFrame ; C: enemy_things.c count_frame
+BEE405 ShowTimer ; C: enemy_things.c show_timer
+BEE41D TimerBlinks ; C: enemy_things.c timer_blinks
+BEE42E ShowDigits ; C: enemy_things.c show_digits
+BEE45B ChangeTime ; C: enemy_things.c change_time
+BEE47F ThingDriver ; type routine, ends with jml [$05A9]; C: enemy_race.c driver
+BEE4C6 DriverFalls ; C: enemy_race.c driver_falls
+BEE5B8 TakeThing ; C: enemy_race.c take_thing
+BEE61C HoldThing ; C: enemy_race.c hold_thing
+BEE664 HandPlaces ; data: words x, y by the picture of the driver
+BEE680 AnimateOnly ; rtl; C: enemy_race.c animate_only
+BEE691 LeavePrize ; rts; C: enemy_race.c leave_prize
+BEE6EB ThingRace ; type routine, ends with jml [$05A9]; C: enemy_race.c race
+BEE7A3 HelpKongs ; C: enemy_race.c help_kongs
+BEE7ED ShowPlace ; C: enemy_race.c show_place
+BEE827 NextOpponent ; C: enemy_race.c next_opponent
+BEE8BD ThingLightsOrSign ; type routine, ends with jml [$05A9]; C: enemy_race.c lights_or_sign
+BEEA7F ThingHummer ; type routine, ends with jml [$05A9]; C: enemy_things.c humming_enemy
+BEEA8D ThingHummerOnce ; type routine, ends with jml [$05A9]; C: enemy_things.c humming_enemy_once
+BEEABF WaitForKong ; C: enemy_things.c wait_for_kong
+BEEB1C FlyAtKong ; C: enemy_things.c fly_at_kong
+BEEB42 HummerHurts ; C: enemy_things.c hurts
+BEEB4E ThingRacer ; type routine, ends with jml [$05A9]; C: enemy_things.c racer
+BEEC57 ApplyList ; rts; C: enemy_things.c apply_list
+BEEC82 ThingSwarm ; type routine, ends with jml [$05A9]; C: enemy_things.c swarm
+BEED5A SwarmPicture ; C: enemy_things.c swarm_picture
+BEED98 SwarmMemberEnds ; C: enemy_things.c swarm_member_ends
+BEEDEE SwarmNoise ; C: enemy_things.c swarm_noise
+BEEE09 FreeSwarmTiles ; rtl; C: enemy_things.c free_swarm_tiles
+BEEE38 ThingMark ; type routine, ends with jml [$05A9]; C: enemy_things.c mark
+BEEF00 ForgetNumber ; C: enemy_things.c forget_number
+BEEF1F ThingRowMaker ; type routine, ends with jml [$05A9]; C: enemy_things.c row_maker
+BEEF81 ThingSecretWatcher ; type routine, ends with jml [$05A9]; C: enemy_things.c secret_watcher
+BEF039 RunMovement ; rtl; C: enemy_move.c run_movement
+BEF03D MoveByProgram ; rtl; C: enemy_move.c move_by_program
+BEF051 MovementPrograms ; data: 43 addresses
+BEF0A7 ProgramNothing ; rts; C: enemy_move.c program_nothing
+BEF0A8 MoveBoth ; rts; C: enemy_move.c move_both
+BEF0AB MoveX ; rts; C: enemy_move.c move_x
+BEF0C7 MoveY ; rts; C: enemy_move.c move_y
+BEF0E3 ProgramFall ; rts; C: enemy_move.c program_fall
+BEF0EC ProgramPatrolX ; rts; C: enemy_move.c program_patrol_x
+BEF101 StartX ; rts; C: enemy_move.c start_x
+BEF10D PatrolX ; rts; C: enemy_move.c patrol_x
+BEF143 ProgramPatrolY ; rts; C: enemy_move.c program_patrol_y
+BEF158 StartY ; rts; C: enemy_move.c start_y
+BEF164 PatrolY ; rts; C: enemy_move.c patrol_y
+BEF19A ProgramPatrolBoth ; rts; C: enemy_move.c program_patrol_both
+BEF1B2 StartBoth ; rts; C: enemy_move.c start_both
+BEF1CC ProgramWave ; rts; C: enemy_move.c program_wave
+BEF1E0 PathStart ; rts; C: enemy_move.c path_start
+BEF1EE PathRun ; rts; C: enemy_move.c path_run
+BEF20F PathSteer ; C: enemy_move.c steer
+BEF266 PathNextPoint ; C: enemy_move.c next_point
+BEF361 ShareOfSpeed ; rts; C: enemy_move.c share_of_speed
+BEF3C3 ProgramCircle ; rts; C: enemy_move.c program_circle
+BEF3E6 ProgramPendulum ; rts; C: enemy_move.c program_pendulum
+BEF449 PutOnCircle ; rts; C: enemy_move.c put_on_circle
+BEF47B MinusTimesRadius ; C: enemy_move.c minus_times_radius
+BEF4A5 ProgramWait ; rts; C: enemy_move.c program_wait
+BEF4AE WaitLine ; rts; C: enemy_move.c wait_line
+BEF4E8 ProgramWaitNear ; rts; C: enemy_move.c program_wait_near
+BEF52D ProgramFly ; rts; C: enemy_move.c program_fly
+BEF536 ProgramUpAndBack ; rts; C: enemy_move.c program_up_and_back
+BEF567 ProgramAsideAndBack ; rts; C: enemy_move.c program_aside_and_back
+BEF5A4 ProgramFloat ; rts; C: enemy_move.c program_float
+BEF5AD ProgramFallFor ; rts; C: enemy_move.c program_fall_for
+BEF5B1 ProgramFlyFor ; rts; C: enemy_move.c program_fly_for
+BEF5C3 ProgramFallAndHop ; rts; C: enemy_move.c program_fall_and_hop
+BEF5E7 ProgramHop ; rts; C: enemy_move.c program_hop
+BEF603 ProgramSink ; rts; C: enemy_move.c program_sink
+BEF60D ProgramLineStart ; rts; C: enemy_move.c program_line_start
+BEF624 ProgramLine ; rts; C: enemy_move.c program_line
+BEF632 LineCrossed ; rts; C: enemy_move.c line_crossed
+BEF65B ProgramPatrolFar ; rts; C: enemy_move.c program_patrol_far
+BEF673 StartBothFar ; rts; C: enemy_move.c start_both_far
+BEF687 PatrolFar ; rts; C: enemy_move.c patrol_far
+BEF6C3 ProgramWithKong ; rts; C: enemy_move.c program_with_kong
+BEF780 StayInLevel ; rts; C: enemy_move.c stay_in_level
+BEF7AB WalkOneFrame ; rts; C: enemy_move.c walk
+BEF7BC MoveInLevel ; rts; C: enemy_move.c move_in_level
+BEF7EF ProgramWalkAndTurn ; rts; C: enemy_move.c program_walk_and_turn
+BEF808 ProgramWalkPatrol ; rts; C: enemy_move.c program_walk_patrol
+BEF815 WalkStart ; rts; C: enemy_move.c walk_start
+BEF825 WalkPatrol ; rts; C: enemy_move.c walk_patrol
+BEF8D0 WalkOffSlope ; rts; C: enemy_move.c walk_off_slope
+BEF8EE ProgramBeside ; rts; C: enemy_move.c program_beside
+BEF90B BesideStart ; rts; C: enemy_move.c beside_start
+BEF91C PlaceBeside ; rts; C: enemy_move.c place_beside
+BEF937 BesideRun ; rts; C: enemy_move.c beside_run
+BEF9F2 GroundNear ; rts; C: enemy_move.c ground_near
+BEFA15 ProgramLight ; rts; C: enemy_move.c program_light
+BEFA37 ProgramDrop ; rts; C: enemy_move.c program_drop
+BEFA58 ProgramBounce ; rts; C: enemy_move.c program_bounce
+BEFA88 ProgramWalkAndJump ; rts; C: enemy_move.c program_walk_and_jump
+BEFAE6 ProgramFlyAndTurn ; rts; C: enemy_move.c program_fly_and_turn
+BEFB22 ProgramUpDownOnMap ; rts; C: enemy_move.c program_up_down_on_map
+BEFB3B TurnY ; rts; C: enemy_move.c turn_y
+BEFB45 TurnX ; rts; C: enemy_move.c turn_x
+BEFB4F FallByConstants ; rts; C: enemy_move.c fall_by_constants

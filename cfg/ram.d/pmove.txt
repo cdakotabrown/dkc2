@@ -1,0 +1,15 @@
+# <hex address> <hex size> <name> ; meaning, unit (docs/pmove.md)
+00B0 2 MoveFrom ; where the move began: x, then y while the step up or down is tested
+00B2 2 OldXFraction ; and the fraction of x
+00E5 2 MoveTest ; 0 while the step sideways is tested, 1 and more for the step up or down
+00FD 2 OldY ; y before the object was put onto its platform
+05BB 2 DebugFlags ; bit 0 free flight, bit 6 things are only shown; left from development
+092F 2 TrailAnimation ; animation of the first Kong at the place of the trail that is written or read
+0931 2 TrailAttr ; its attributes (4000 = looks to the left)
+0AFC 2 LevelRight ; right end of the level - $100
+0BA4 2 StepUp ; always -4: ground up to 4 pixels higher is walked onto
+0D6E 2 SidestepTrail ; TrailWrite when the second Kong stepped aside
+19A2 2 LastShot ; FrameCounter of the spider's last shot
+19A4 2 LastWeb ; FrameCounter of its last web
+19C6 2 ThrowX ; scratch while a thrown thing gets its place
+19C8 2 ThrowY

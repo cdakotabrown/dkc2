@@ -1,0 +1,1030 @@
+/* Donkey Kong Country 2 in a window: start-up, picture, sound, pace, battery memory, checkpoints. The menu is ui_menu.c, keys and
+ * controllers ui_input.c, screenshots, saving by itself and the window's place ui_extra.c, settings settings.c, saved states ui_states.c, rewind rewind.c. How it works: docs/frontend.md.
+ * After umihara-kawase/pc/window.c and snes-libble/pc/src/sdl_main.c (same author).
+ * The ROM is needed once; from then on the game's data comes from the files in assets/ (assets.c, docs/assets.md).
+ *
+ *   dkc2 [ROM] [--fullscreen] [--folder PATH]        for developers also --enhanced (profile.h), with NATIVE=1 readable C (native.h)
+ *
+ * For tests (tools/check_window.py), environment variables: DKC2_ACTIONS="tick:action,..." (see script_action; a tick is one picture shown,
+ * of the game or of the menu), DKC2_FAST=1 no waiting, DKC2_LOG=1 prints what the player is told, DKC2_TRACE=1 a line for each checkpoint,
+ * DKC2_RANDOM=seed buttons that depend only on the frame's number, DKC2_LEVEL=n a new game goes to that level, DKC2_NO_DIALOG=1 opens no
+ * other program, DKC2_NEW=1 does not ask whether to go on with the last game, DKC2_SCREENS (ui_extra.c), DKC2_DUMP (trace_dump_state), DKC2_SOUND_CLOCK=n an imagined sound card whose clock is n millionths fast. */
+#define SDL_MAIN_HANDLED
+#include <math.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include "ui_api.h"
+#include "assets.h"
+#include "settings.h"
+#include "cpu.h"
+#include "snes.h"
+#include "video.h"
+#include "early.h"
+#include "video_wide.h"
+#include "profile.h"
+#include "native.h"
+#include "savestate.h"
+#include "rewind.h"
+
+enum { LINES = 224 };
+#define NAME "Donkey Kong Country 2"
+static const double frame_rate = 21477270.0 / 357366;               /* 60.0988 pictures a second: frames of 357368 and 357364 clocks in turn */
+
+SDL_Window *window;
+SDL_Renderer *renderer;
+static SDL_Texture *texture, *scaled;
+static uint32_t shown[LINES * WIDE_ROW];              /* the last whole picture of the game */
+static int shown_w = 256, shown_left, console_w = 256;        /* where the console's part of it is (video_wide.h) */
+static bool testing_fast, test_log, test_trace;
+static bool unfocused, minimised, playing, settings_changed, folder_ok;
+static char message[256];
+static uint32_t message_end;
+static unsigned long now_tick;
+
+void say(const char *format, ...) {
+    va_list a;
+    va_start(a, format);
+    vsnprintf(message, sizeof message, format, a);
+    va_end(a);
+    size_t length = strlen(message);
+    message_end = SDL_GetTicks() + 3000 + (length > 40 ? (uint32_t)(length - 40) * 50 : 0);
+    if (test_log) { printf("%lu say: %s\n", now_tick, message); fflush(stdout); }
+}
+void window_test_note(const char *page, const char *item) {
+    static char last[200];
+    char now[200];
+    snprintf(now, sizeof now, "%s / %s", page, item);
+    if (!test_log || !strcmp(now, last)) return;
+    strcpy(last, now);
+    printf("%lu menu: %s\n", now_tick, now);
+    fflush(stdout);
+}
+
+/* ================================================ battery memory ================================================ */
+
+static uint8_t saved_battery[sizeof snes.sram], seen_battery[sizeof snes.sram];
+static bool blank(const char *p, size_t n) { return n == 0 || (!memcmp(p, p + 1, n - 1) && (*p == 0 || *p == '\xFF')); }
+static void battery_load(void) {
+    static const char *const names[] = { "dkc2.srm", "dkc2.srm.bak" };
+    for (int i = 0; i < 2; i++) {
+        size_t size;
+        char *data = player_read(player_path(names[i]), 1 << 16, &size);
+        bool good = data && size == sizeof snes.sram && !blank(data, size);       /* empty: what a power cut can leave; the game's never is */
+        if (data && !good && !i && !blank(data, size)) player_write(player_path("dkc2.srm.damaged"), data, size);      /* perhaps somebody can still use it */
+        if (good) memcpy(snes.sram, data, size);
+        free(data);
+        if (!good) continue;
+        if (i) say("dkc2.srm was missing or damaged; the copy from the last start is used");
+        else player_write(player_path(names[1]), snes.sram, sizeof snes.sram);
+        break;
+    }
+    memcpy(saved_battery, snes.sram, sizeof saved_battery);
+    memcpy(seen_battery, snes.sram, sizeof seen_battery);
+}
+static void battery_save(bool now) {
+    static uint32_t again;                            /* writing failed: when to try once more; 0 = it did not */
+    bool still = !memcmp(seen_battery, snes.sram, sizeof seen_battery);           /* the game is not in the middle of writing */
+    memcpy(seen_battery, snes.sram, sizeof seen_battery);
+    if (!memcmp(saved_battery, snes.sram, sizeof saved_battery) || !(still || now)) return;
+    if (again && !now && (int32_t)(SDL_GetTicks() - again) < 0) return;
+    if (player_write(player_path("dkc2.srm"), snes.sram, sizeof snes.sram)) {
+        if (again) say("What the game saved is safe now");
+        again = 0;
+        memcpy(saved_battery, snes.sram, sizeof saved_battery);
+        if (test_log) printf("%lu battery: written %08X\n", now_tick, (unsigned)crc32_of(snes.sram, sizeof snes.sram));
+    } else {
+        if (!again) say("What the game saved cannot be written: dkc2.srm is not writable. I keep trying");
+        again = (SDL_GetTicks() + 10000) | 1;
+    }
+}
+
+/* ================================================ picture ================================================ */
+
+const uint32_t *window_picture(int *w, int *pitch) { *w = console_w; *pitch = WIDE_ROW; return shown + shown_left; }
+const uint32_t *window_whole_picture(int *w, int *pitch) { *w = shown_w; *pitch = WIDE_ROW; return shown; }
+
+static void free_texture(SDL_Texture **t) { if (*t) SDL_DestroyTexture(*t); *t = NULL; }
+static void have_texture(SDL_Texture **t, int access, int w, int h, SDL_ScaleMode mode) {
+    int tw = 0, th = 0;
+    if (*t) SDL_QueryTexture(*t, NULL, NULL, &tw, &th);
+    if (tw != w || th != h) {
+        free_texture(t);
+        *t = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888, access, w, h);
+    }
+    if (*t) SDL_SetTextureScaleMode(*t, mode);
+}
+static int wide_wanted(void) { return !settings.wide_view || profile_parity ? 0 : settings.square_pixels ? WIDE_SQUARE : WIDE_TV; }
+static double picture_shape(void) { return (settings.square_pixels ? 256.0 / LINES : 4.0 / 3) * (256 + 2 * wide_wanted()) / 256; }
+
+void window_draw_game(void) {
+    ui_begin(renderer);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+    if (!playing) return;
+    have_texture(&texture, SDL_TEXTUREACCESS_STREAMING, shown_w, LINES, SDL_ScaleModeNearest);
+    if (!texture) return;
+    SDL_UpdateTexture(texture, NULL, shown, WIDE_ROW * 4);
+    double shape = picture_shape();
+    int h = ui_h, w = (int)lround(h * shape);
+    if (w > ui_w) { w = ui_w; h = (int)lround(w / shape); }
+    if (settings.scaling == SCALE_INTEGER && h >= LINES) { h = h / LINES * LINES; w = (int)lround(h * shape); }
+    SDL_Rect to = { (ui_w - w) / 2, (ui_h - h) / 2, w, h };
+    if (settings.scaling == SCALE_SMOOTH) {
+        SDL_SetTextureScaleMode(texture, SDL_ScaleModeLinear);
+        SDL_RenderCopy(renderer, texture, NULL, &to);
+        return;
+    }
+    /* enlarge by whole numbers with hard edges, then smoothly the rest of the way: every pixel looks the same size */
+    int across = (w + shown_w - 1) / shown_w, down = (h + LINES - 1) / LINES;
+    across = across < 1 ? 1 : across > 8 ? 8 : across;
+    down = down < 1 ? 1 : down > 8 ? 8 : down;
+    if (w == shown_w * across && h == LINES * down) SDL_RenderCopy(renderer, texture, NULL, &to);
+    else {
+        have_texture(&scaled, SDL_TEXTUREACCESS_TARGET, shown_w * across, LINES * down, SDL_ScaleModeLinear);
+        if (scaled && !SDL_SetRenderTarget(renderer, scaled)) {
+            SDL_RenderCopy(renderer, texture, NULL, NULL);
+            SDL_SetRenderTarget(renderer, NULL);
+            SDL_RenderCopy(renderer, scaled, NULL, &to);
+        } else SDL_RenderCopy(renderer, texture, NULL, &to);
+    }
+    if (settings.scaling == SCALE_SCANLINES || settings.scaling == SCALE_CRT) extra_draw_tv(texture, &to, settings.scaling == SCALE_CRT);
+}
+static void tag(float y, const char *text, bool right) {
+    float u = ui_unit, size = 15 * u, room = ui_w - 40 * u, w = ui_text_width(size, text);
+    if (w > room) w = room;
+    float x = right ? ui_w - w - 22 * u : 10 * u;
+    ui_round(x, y, w + 12 * u, 24 * u, 6 * u, 0xC8101A26);
+    ui_text(x + 6 * u, y + 2 * u, size, room, UI_LEFT, 0xFFF4F1E8, text);
+}
+const char *window_message(void) { return (int32_t)(message_end - SDL_GetTicks()) > 0 ? message : ""; }
+void window_draw_message(void) {
+    if (!*window_message()) return;
+    float u = ui_unit, size = 15 * u, room = ui_w - 40 * u;
+    if (ui_text_width(size, message) <= room) { tag(ui_h - 34 * u, message, false); return; }
+    float h = ui_paragraph(0, 0, size, room, 0, message);
+    ui_round(10 * u, ui_h - h - 14 * u, room + 12 * u, h + 4 * u, 6 * u, 0xC8101A26);
+    ui_paragraph(16 * u, ui_h - h - 12 * u, size, room, 0xFFF4F1E8, message);
+}
+static char test_shot[1024];                          /* the next picture as the player sees it, into this file */
+static void take_test_shot(void) {
+    if (!*test_shot) return;
+    uint32_t *p = malloc((size_t)ui_w * ui_h * 4);
+    SDL_RenderReadPixels(renderer, NULL, SDL_PIXELFORMAT_XRGB8888, p, ui_w * 4);
+    printf("%lu shot: %s %dx%d %s\n", now_tick, test_shot, ui_w, ui_h, picture_write(test_shot, p, ui_w, ui_h) ? "ok" : "FAILED");
+    fflush(stdout);
+    free(p);
+    *test_shot = 0;
+}
+static void draw_picture(const char *note) {
+    window_draw_game();
+    if (note) tag(10 * ui_unit, note, true);
+    window_draw_message();
+}
+
+/* ================================================ time ================================================ */
+
+static double next_picture;                           /* in ticks of the clock */
+static unsigned long late_pictures, pictures_dropped;
+
+static double clock_now(void) { return (double)SDL_GetPerformanceCounter(); }
+static double second(void) { return (double)SDL_GetPerformanceFrequency(); }
+static void pace(void) {                              /* the console's clock sets the pace, never the display */
+    double period = second() / frame_rate, now = clock_now();
+    next_picture += period;
+    if (testing_fast || now > next_picture + 4 * period) { next_picture = now; if (!testing_fast) late_pictures++; return; }     /* much too late: do not hurry after it */
+    double ms = (next_picture - now) * 1000 / second();
+    if (ms > 1.5) SDL_Delay((uint32_t)(ms - 1));
+    while (clock_now() < next_picture) {}
+}
+static void present(bool of_game) {
+    if (minimised) return;
+    take_test_shot();
+    /* With vsync a 60.0 Hz display is a little slower than the console and one of 50 Hz much: leave out a picture rather than slow down */
+    if (of_game && settings.vsync && !testing_fast && clock_now() > next_picture + 1.5 * second() / frame_rate) { pictures_dropped++; return; }
+    SDL_RenderPresent(renderer);
+}
+void window_show(void) { extra_screen_awake(false); now_tick++; present(false); pace(); }
+
+/* ================================================ sound ================================================ */
+
+static SDL_AudioDeviceID audio;
+static int audio_rate = 48000, audio_target;          /* frames that should be waiting when the next ones come */
+static double audio_level, audio_stretch = 1;
+static int16_t last_sample[2];
+static bool audio_running;
+static uint32_t audio_retry;
+static unsigned long audio_gaps;
+static int audio_most;
+
+static bool sound_imagined;                           /* DKC2_SOUND_CLOCK. SDL's dummy driver is off by percents */
+static double imagined_rate;
+static int64_t imagined_put, imagined_taken;
+static int sound_waiting(void) {
+    static double begin;
+    if (!sound_imagined) return (int)(SDL_GetQueuedAudioSize(audio) / 4);
+    if (begin == 0) begin = clock_now();
+    int64_t block = (int64_t)((clock_now() - begin) / second() * imagined_rate) / 512 * 512;
+    if (block > imagined_taken) imagined_taken = block;
+    if (imagined_put < imagined_taken) imagined_put = imagined_taken;       /* it played silence */
+    return (int)(imagined_put - imagined_taken);
+}
+static void sound_put(const int16_t *s, int n) { if (sound_imagined) imagined_put += n; else SDL_QueueAudio(audio, s, (Uint32)n * 4); }
+
+static void sound_open(void) {
+    static const int block[] = { 256, 512, 1024 }, target[] = { 768, 1280, 3072 };
+    SDL_AudioSpec want = { .freq = 48000, .format = AUDIO_S16SYS, .channels = 2, .samples = (Uint16)block[settings.latency] }, have;
+    if (audio) SDL_CloseAudioDevice(audio);
+    audio = 0;
+    audio_running = false;
+    audio_retry = SDL_GetTicks() + 2000;
+    if (!SDL_WasInit(SDL_INIT_AUDIO) && SDL_InitSubSystem(SDL_INIT_AUDIO)) return;
+    audio = SDL_OpenAudioDevice(NULL, 0, &want, &have, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
+    if (!audio) return;
+    audio_rate = have.freq;
+    if (getenv("DKC2_SOUND_CLOCK")) { sound_imagined = true; imagined_rate = audio_rate * (1 + atof(getenv("DKC2_SOUND_CLOCK")) / 1e6); }
+    audio_target = target[settings.latency] > have.samples * 3 / 2 ? target[settings.latency] : have.samples * 3 / 2;
+    SDL_PauseAudioDevice(audio, 0);
+}
+static void sound_quiet(void) {                       /* stop without a click; the device goes on with silence */
+    int16_t fade[2 * 256];
+    if (!audio || !audio_running) return;
+    for (int i = 0; i < 256; i++) for (int c = 0; c < 2; c++) fade[2 * i + c] = (int16_t)(last_sample[c] * (255 - i) / 256);
+    sound_put(fade, 256);
+    audio_running = false;
+}
+static void sound_queue(int16_t *s, int n) {
+    double gain = settings.volume * settings.volume / 10000.0;
+    int waiting = sound_waiting();
+    static double last_put;                           /* for the log: was it this program or the computer that was late? */
+    static clock_t last_work;
+    if (audio_running && waiting > audio_most) audio_most = waiting;
+    if (!n) return;
+    if (audio_running && !waiting && !testing_fast) {
+        audio_gaps++;
+        if (audio_target < 3072) audio_target += 256;             /* this computer is often late: keep more in hand */
+        if (test_log) printf("%lu gap in the sound: %.0f ms since the last piece, of which %.0f ms were our work\n", now_tick, (clock_now() - last_put) * 1000 / second(), (clock() - last_work) * 1000.0 / CLOCKS_PER_SEC);
+    }
+    if (!audio_running || !waiting) {                 /* begin, or begin again after a gap: fill up to the target and fade in */
+        static const int16_t silence[2 * 4096];
+        int missing = audio_target - waiting;
+        if (missing > 0) sound_put(silence, missing < 4096 ? missing : 4096);
+        for (int i = 0; i < 256 && i < n; i++) for (int c = 0; c < 2; c++) s[2 * i + c] = (int16_t)(s[2 * i + c] * i / 256);
+        audio_level = audio_target;
+        audio_running = true;
+    } else if (waiting > audio_target * 4 + 4096) {   /* far too much: the computer slept, or we ran too fast */
+        if (sound_imagined) imagined_put = imagined_taken; else SDL_ClearQueuedAudio(audio);
+        audio_running = false;
+    } else audio_level += (waiting - audio_level) * 0.02;
+    if (gain < 1) for (int i = 0; i < 2 * n; i++) s[i] = (int16_t)(s[i] * gain);
+    last_sample[0] = s[2 * n - 2]; last_sample[1] = s[2 * n - 1];
+    sound_put(s, n);
+    last_put = clock_now(); last_work = clock();
+    /* The sound card's clock is never exactly ours: make up to half a percent more or less, which nobody hears */
+    double error = (audio_target - audio_level) / (audio_target * 0.4);
+    error = error > 1 ? 1 : error < -1 ? -1 : error;
+    static double habit;                              /* what this device turned out to need all the time */
+    habit += error * 0.00001;
+    habit = habit > 0.004 ? 0.004 : habit < -0.004 ? -0.004 : habit;
+    audio_stretch = 1 + habit + 0.005 * error;
+}
+const uint8_t *apu_debug_ram(void);
+/* What the console made since the last picture, at the device's rate: a cubic curve through the four samples around each point */
+static int sound_take(int16_t *out, int most) {
+    static int16_t in[2 * (3 + 1024)];                /* the last three samples of the time before stand in front */
+    static double at;                                 /* between in[1] and in[2], and on */
+    int n = apu_take_samples(in + 2 * 3, 1024), m = 0;
+    if (test_trace && n) {
+        static FILE *wave;                            /* DKC2_WAVE=file: the samples themselves */
+        const uint8_t *flag = apu_debug_ram() + 0x01E0;
+        int effects = 0;
+        for (int v = 0; v < 8; v++) effects |= flag[v];
+        printf("SOUND %d %08X\nEFFECTS %d\n", n, (unsigned)crc32_of(in + 2 * 3, (size_t)n * 4), effects);
+        if (!wave && getenv("DKC2_WAVE")) wave = fopen(getenv("DKC2_WAVE"), "wb");
+        if (wave) { fwrite(in + 2 * 3, 4, (size_t)n, wave); fflush(wave); }
+    }
+    double step = 32040 / (audio_rate * audio_stretch);
+    for (; at < n && m < most; at += step, m++) {
+        int i = (int)at;
+        double t = at - i;
+        for (int c = 0; c < 2; c++) {
+            double p0 = in[2 * i + c], p1 = in[2 * i + 2 + c], p2 = in[2 * i + 4 + c], p3 = in[2 * i + 6 + c];
+            double v = p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+            out[2 * m + c] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+        }
+    }
+    at = at > n ? at - n : 0;
+    if (n) memmove(in, in + 2 * n, 2 * 3 * sizeof *in);
+    return m;
+}
+static int fast;                                      /* how many times faster the game runs while the key is held; 0 = normal */
+static void sound_frame(bool heard) {
+    static int16_t buffer[2 * 8192];
+    int n = play_fast(buffer, sound_take(buffer, 8192), heard ? fast : 0);
+    if (audio && SDL_GetAudioDeviceStatus(audio) == SDL_AUDIO_STOPPED) { SDL_CloseAudioDevice(audio); audio = 0; audio_retry = 0; }
+    if (!audio && (int32_t)(SDL_GetTicks() - audio_retry) >= 0 && SDL_GetNumAudioDevices(0) != 0) sound_open();
+    if (!audio) return;
+    if (heard) sound_queue(buffer, n); else sound_quiet();
+}
+
+/* ================================================ the window ================================================ */
+
+static bool is_fullscreen(void) { return SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN_DESKTOP; }
+void window_multiple_size(int lines_times, int *w, int *h) { *h = LINES * lines_times; *w = (int)lround(*h * picture_shape()); }
+void window_multiple(int lines_times) {
+    int w, h;
+    if (is_fullscreen()) window_toggle_fullscreen();
+    window_multiple_size(lines_times, &w, &h);
+    SDL_RestoreWindow(window);
+    SDL_SetWindowSize(window, w, h);
+    settings_changed = true;
+}
+int window_current_multiple(void) {
+    int w, h, mw, mh;
+    SDL_GetWindowSize(window, &w, &h);
+    if (h % LINES || is_fullscreen()) return 0;
+    window_multiple_size(h / LINES, &mw, &mh);
+    return w == mw ? h / LINES : 0;
+}
+void window_toggle_fullscreen(void) {
+    settings.fullscreen = !is_fullscreen();
+    if (SDL_SetWindowFullscreen(window, settings.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0)) say("Fullscreen does not work here: %s", SDL_GetError());
+    settings.fullscreen = is_fullscreen();
+    settings_changed = true;
+}
+enum { REWIND_BYTES = 64 << 20 };
+void window_setting_changed(const int *s) {
+    settings_changed = true;
+    if (s == &settings.fullscreen) {
+        if (settings.fullscreen != is_fullscreen()) window_toggle_fullscreen();
+    } else if (s == &settings.vsync) SDL_RenderSetVSync(renderer, settings.vsync);
+    else if (s == &settings.latency) { if (audio) sound_open(); }
+    else if (s == &settings.swap_pads) input_swap_pads();
+    else if (s == &settings.rewind) rewind_open(settings.rewind ? REWIND_BYTES : 0);
+    else if (s == &settings.square_pixels || s == &settings.wide_view) {      /* a window of exactly the old shape follows the new one */
+        int *changed = s == &settings.wide_view ? &settings.wide_view : &settings.square_pixels;
+        *changed ^= 1;
+        int times = window_current_multiple();
+        *changed ^= 1;
+        if (times) window_multiple(times);
+    }
+}
+static void settings_write(void) {
+    if (!settings_changed || !folder_ok) return;
+    settings_changed = false;
+    if (!settings_save(player_path("dkc2.ini"))) say("The settings cannot be saved: dkc2.ini is not writable");
+}
+static bool at_checkpoint, quitting;                  /* the window was closed at another moment */
+static uint32_t resume_pc;                            /* of the present checkpoint */
+static bool hurry;                                    /* on the way to the state the last game was closed with: nothing to see or hear yet */
+static _Noreturn void leave(int code) {
+    if (playing) { rewind_let_go(); battery_save(true); }
+    if (hurry) settings.stopped = settings_changed = true;       /* "Go on" was chosen, but it has not got there yet: ask again */
+    else if (playing && at_checkpoint) settings_changed |= extra_stopped(resume_pc);
+    settings_write();
+    if (test_log) printf("%lu end: sound gaps %lu, waiting %.0f of %d, at most %d; late %lu, dropped %lu; rewind %zu frames, %zu bytes, wrong %lu\n", now_tick, audio_gaps, audio_level,
+                         audio_target, audio_most, late_pictures, pictures_dropped, rewind_depth(), rewind_bytes(), rewind_wrong);
+    fflush(stdout);
+    SDL_Quit();
+    exit(code);
+}
+void window_quit(void) { leave(0); }
+
+double mouse_x, mouse_y, mouse_wheel;
+bool mouse_moved, mouse_clicked, mouse_back, mouse_down;
+char dropped_file[1024];
+static uint32_t mouse_seen;
+
+static void mouse_at(int x, int y) {
+    int w, h, ow, oh;
+    SDL_GetWindowSize(window, &w, &h);
+    SDL_GetRendererOutputSize(renderer, &ow, &oh);
+    mouse_x = (x + 0.5) * ow / (w ? w : 1); mouse_y = (y + 0.5) * oh / (h ? h : 1);
+}
+static void script(void);
+void window_events(void) {
+    SDL_Event e;
+    script();
+    while (SDL_PollEvent(&e)) {
+        switch (e.type) {
+        case SDL_QUIT:
+            if (!playing || at_checkpoint) leave(0);
+            quitting = true;                          /* the frame ends first */
+            break;
+        case SDL_WINDOWEVENT:
+            if (e.window.event == SDL_WINDOWEVENT_FOCUS_LOST) unfocused = true;
+            if (e.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) { unfocused = false; mouse_clicked = false; }
+            if (e.window.event == SDL_WINDOWEVENT_MINIMIZED) minimised = true;
+            if (e.window.event == SDL_WINDOWEVENT_RESTORED || e.window.event == SDL_WINDOWEVENT_MAXIMIZED || e.window.event == SDL_WINDOWEVENT_SHOWN) minimised = false;
+            if (e.window.event == SDL_WINDOWEVENT_MAXIMIZED || e.window.event == SDL_WINDOWEVENT_RESTORED) {
+                int now = e.window.event == SDL_WINDOWEVENT_MAXIMIZED;
+                if (!is_fullscreen() && settings.maximized != now) { settings.maximized = now; settings_changed = true; }
+            }
+            if (e.window.event == SDL_WINDOWEVENT_MOVED && now_tick > 30 && !(SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED))      /* not where the system put it at first */
+                settings_changed |= extra_window_moved(e.window.data1, e.window.data2, is_fullscreen() || settings.maximized || SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED);
+            if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED && playing) {
+                settings.fullscreen = is_fullscreen();
+                if (!settings.fullscreen && !(SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED))
+                    SDL_GetWindowSize(window, &settings.window_width, &settings.window_height);
+                settings_changed = true;
+            }
+            break;
+        case SDL_RENDER_TARGETS_RESET: free_texture(&scaled); break;
+        case SDL_RENDER_DEVICE_RESET: free_texture(&texture); free_texture(&scaled); ui_draw_reset(); menu_draw_reset(); extra_draw_reset(); break;
+        case SDL_AUDIODEVICEREMOVED:
+            if (!e.adevice.iscapture && e.adevice.which == audio) { SDL_CloseAudioDevice(audio); audio = 0; audio_running = false; audio_retry = 0; }
+            break;
+        case SDL_AUDIODEVICEADDED: if (!e.adevice.iscapture && !audio) audio_retry = 0; break;
+        case SDL_MOUSEMOTION: mouse_at(e.motion.x, e.motion.y); mouse_moved = true; mouse_seen = SDL_GetTicks(); break;
+        case SDL_MOUSEBUTTONDOWN:
+            mouse_at(e.button.x, e.button.y);
+            mouse_seen = SDL_GetTicks();
+            if (e.button.button == SDL_BUTTON_LEFT) mouse_clicked = mouse_down = mouse_moved = true;
+            if (e.button.button == SDL_BUTTON_RIGHT) mouse_back = true;
+            break;
+        case SDL_MOUSEBUTTONUP: if (e.button.button == SDL_BUTTON_LEFT) mouse_down = false; break;
+        case SDL_MOUSEWHEEL: mouse_wheel += e.wheel.preciseY; break;
+        case SDL_DROPFILE: snprintf(dropped_file, sizeof dropped_file, "%s", e.drop.file); SDL_free(e.drop.file); break;
+        case SDL_KEYDOWN:
+            if (!e.key.repeat && e.key.keysym.scancode == SDL_SCANCODE_RETURN && e.key.keysym.mod & KMOD_ALT) window_toggle_fullscreen();
+            else if (!e.key.repeat && e.key.keysym.scancode == SDL_SCANCODE_F11 && input_nav_mode) window_toggle_fullscreen();
+            break;
+        }
+        input_event(&e);
+    }
+    if (playing && !input_nav_mode && !rewind_running() && input_pressed(ACT_SCREENSHOT)) extra_screenshot();
+    bool show = (input_nav_mode && !input_last_was_pad()) || SDL_GetTicks() - mouse_seen < 2000;
+    if (SDL_ShowCursor(SDL_QUERY) != show) SDL_ShowCursor(show);
+}
+
+/* ================================================ the game's frames ================================================ */
+
+static bool half_picture;                             /* a state was loaded in the middle of a picture: that one is not shown */
+static bool frozen;
+static bool logic_waits = true;                       /* the logic has not begun with the buttons of the next read yet */
+static uint32_t random_seed;
+static int test_level = -1;
+
+static void apply_play_settings(void) {
+    video_all_sprites = settings.all_sprites;
+    static const char *flags;                         /* DKC2_EFFECT_FLAGS=address, for tests */
+    if (!flags) { flags = getenv("DKC2_EFFECT_FLAGS"); if (flags) apu_set_effect_flags((uint16_t)strtoul(flags, NULL, 16)); else flags = ""; }
+    apu_set_volumes(settings.music_volume * settings.music_volume / 10000.0, settings.effects_volume * settings.effects_volume / 10000.0);
+}
+void frontend_vblank(void) {                          /* line 225: a picture is complete */
+    static unsigned long frames, closing, fast_frames;
+    const VideoPicture *p = video_on ? early_picture() : NULL;       /* NULL: not drawn, see below. With "less button delay" the coming one (early.h), else video_picture() */
+    if (p && early_is_next()) half_picture = false;
+    if (!half_picture && !minimised && p) {
+        console_w = shown_w = p->w; shown_left = 0;
+        if (wide_extra) {
+            const WidePicture *q = early_wide_picture();
+            memcpy(shown, q->px, sizeof shown);
+            shown_w = q->w; shown_left = q->left * (console_w / 256);
+        } else for (int y = 0; y < LINES; y++) memcpy(shown + y * WIDE_ROW, p->px[y], (size_t)p->w * 4);
+    }
+    if (test_trace && !half_picture && p) {
+        uint32_t c = 0;
+        for (int y = 0; y < LINES; y++) c = c * 31 + crc32_of(p->px[y], (size_t)p->w * 4);
+        printf("PICTURE %lu %d %08X\n", snes.frame, p->w, (unsigned)c);
+        if (video_dropped) printf("DROPPED %lu %d\n", snes.frame, video_dropped);
+    }
+    half_picture = false;
+    video_on = !minimised;
+    if (rewind_running()) { static int16_t unheard[2 * 1024]; apu_take_samples(unheard, 1024); return; }       /* on the way to an older frame */
+    now_tick++;
+    if (quitting && ++closing > 900) leave(0);        /* the game does not get to the end of a frame. Loading a level takes up to 250 */
+    extra_screen_awake(true);
+    int faster = input_held(ACT_FAST) && !frozen && !hurry && !quitting ? settings.fast_speed : 0;
+    if (test_log && !fast != !faster) printf("%lu fast: %d, frame %lu, %.0f ms, sound waiting %d of %d, gaps %lu\n", now_tick, faster, snes.frame, clock_now() * 1000.0 / second(), sound_waiting(), audio_target, audio_gaps);
+    if (fast != faster) fast_frames = 0;
+    fast = faster;
+    apply_play_settings();
+    sound_frame(!frozen && !hurry && !quitting);
+    if (++frames % 10 == 0) battery_save(false);
+    if (hurry || quitting) { window_events(); return; }
+    if (fast) {                                       /* the same frames as always, but only some are drawn, shown and waited for */
+        bool show = ++fast_frames % (unsigned)fast == 0;
+        video_on = !minimised && (fast_frames + 1) % (unsigned)fast == 0;
+        if (!show) { window_events(); return; }
+    }
+    if (!minimised) { draw_picture(fast ? "\u25B6\u25B6" : NULL); present(true); }
+    pace();
+    window_events();                                  /* as late as possible, the game reads the pads right after this */
+    if (minimised || !fast) video_on = !minimised;
+    early_on = settings.less_delay && !profile_parity && !fast;
+    wide_set(wide_wanted());
+}
+
+void frontend_joypad(void) {
+    static uint16_t last[2];
+    if (rewind_replay(snes.joy)) return;
+    snes_pad2 = input_player_2();
+    if ((unfocused && settings.pause_unfocused) || input_pad_going()) {      /* this frame still runs, its checkpoint stops the game */
+        memcpy(snes.joy, last, sizeof last);
+    } else {
+        for (int p = 0; p < 2; p++) last[p] = snes.joy[p] = input_pad(p);
+        if (logic_waits) input_pads_used();           /* a press during a frame that takes long is kept for the next one */
+        logic_waits = false;
+    }
+    if (random_seed) {
+        uint32_t r = (uint32_t)(snes.frame / 9) * 2654435761u + random_seed * 40503u;
+        r ^= r >> 15; r *= 2246822519u; r ^= r >> 13;
+        snes.joy[0] = (uint16_t)(r & (r >> 16) & 0xCFF0);
+        if ((snes.joy[0] & 0x0300) == 0x0300) snes.joy[0] &= ~0x0200;
+        if ((snes.joy[0] & 0x0C00) == 0x0C00) snes.joy[0] &= ~0x0400;
+        if (snes.frame % 150 < 3) snes.joy[0] |= 0x1000;
+        snes.joy[1] = snes_pad2 ? (uint16_t)(r >> 8 & 0xCFF0 & ~0x0600) : 0;
+    }
+    rewind_pad(snes.joy);
+}
+
+void hook_logic_done(uint32_t pc) {
+    extern uint8_t logic_fresh;
+    (void)pc;
+    if (early_running) { wide_logic_done(); return; }           /* the wide view needs the memory of the coming frame, too: early.c takes its notes back */
+    logic_fresh = 1;
+    native_force();
+    wide_logic_done();
+    static unsigned long frames;
+    if (test_trace) printf("LOGIC %lu %08X\n", ++frames, (unsigned)crc32_of(snes.wram, sizeof snes.wram));
+}
+void hook_mode_change(void) {                         /* DKC2_LEVEL, as LEVEL in main.c: a new game goes to that level instead of its intro */
+    if (test_level < 0 || snes.wram[0x24] != 0xD9 || snes.wram[0x25] != 0x87) return;
+    snes.wram[0xD3] = test_level & 0xFF; snes.wram[0xD4] = test_level >> 8 & 0xFF; snes.wram[0x24] = 0xE1;       /* each time: a moment played again after rewinding must go the same way */
+}
+
+/* ---- between two frames of logic: the only moment for states, rewinding and the menu ---- */
+static int asked, asked_slot;                         /* by the menu; done here when it is closed */
+static int test_save = -1;
+void window_ask(int what, int slot) { asked = what; asked_slot = slot; }
+bool window_save(int slot) { bool ok = state_save_slot(slot, resume_pc); if (ok) play_saved(slot); return ok; }
+
+static int hotkeys(void) {                            /* returns the menu page to open, -1 = none */
+    if (test_save >= 0) { window_save(test_save); test_save = -1; }
+    if (input_pressed(ACT_QUICK_SAVE)) window_save(SLOT_QUICK);
+    if (input_pressed(ACT_QUICK_LOAD)) window_ask(ASKED_LOAD, SLOT_QUICK);
+    if (input_pressed(ACT_FULLSCREEN)) window_toggle_fullscreen();
+    if (input_pressed(ACT_FREEZE)) { frozen = !frozen; input_pressed(ACT_ADVANCE); }
+    if (input_pressed(ACT_RETRY)) { if (play_can_retry()) window_ask(ASKED_RETRY, 0); else say(extra_where() == WHERE_LEVEL ? "The start of this attempt is not known" : "Retry works in a level"); }
+    if (input_pressed(ACT_RESET)) return PAGE_ASK;
+    if (input_pressed(ACT_HELP)) return PAGE_HELP;
+    if (input_pressed(ACT_MENU) || input_menu_chord() || input_pad_lost()) return PAGE_MAIN;
+    return -1;
+}
+static int thaw;                                      /* frozen, but so many more frames: a loaded state has no whole picture before the second */
+static void go_elsewhere(void) {                      /* before anything that jumps back into the game */
+    at_checkpoint = hurry = false;
+    video_on = !minimised;
+    logic_waits = half_picture = true;
+    next_picture = clock_now();
+}
+static void do_asked(void) {
+    int what = asked;
+    asked = ASKED_NOTHING;
+    if (!what) return;
+    sound_quiet();
+    if (what == ASKED_LOAD) {
+        go_elsewhere();
+        extra_went_elsewhere();
+        thaw = frozen ? 2 : 0;
+        int before = play_loading(asked_slot);
+        state_load_slot(asked_slot, resume_pc);       /* comes back only if it went wrong */
+        play_not_loaded(before);
+        thaw = 0;
+    } else if (what == ASKED_RETRY) {
+        go_elsewhere();
+        thaw = frozen ? 2 : 0;
+        play_retry();
+        thaw = 0;
+    } else {
+        frozen = false;
+        say("Reset");
+        go_elsewhere();
+        rewind_open(settings.rewind ? REWIND_BYTES : 0);
+        state_reset();
+    }
+    at_checkpoint = true;
+    half_picture = false;
+}
+/* DKC2_DUMP=frame:file: the state at the checkpoint of that frame goes into the file; if there is one already, it is compared */
+static void trace_dump_state(void) {
+    const char *what = getenv("DKC2_DUMP"), *path = what ? strchr(what, ':') : NULL;
+    if (!path++ || strtoul(what, NULL, 10) != snes.frame) return;
+    uint8_t *b;
+    size_t n = state_save(&b, resume_pc), m;
+    uint8_t *old = (uint8_t *)player_read(path, 4 << 20, &m);
+    const char *difference = old && m == n ? state_difference(old, b, n) : NULL;
+    if (!old) player_write(path, b, n);
+    printf("DUMP %lu: %s\n", snes.frame, !old ? "written" : m != n ? "another size" : difference ? difference : "the same");
+    free(b); free(old);
+}
+static void trace_line(void) {
+    uint8_t *b;
+    size_t n = state_save(&b, resume_pc);
+    static uint8_t none[sizeof snes.sram], keep[sizeof snes.sram];
+    free(b);
+    memcpy(keep, snes.sram, sizeof keep);             /* the battery memory is not part of a state's life */
+    memcpy(snes.sram, none, sizeof none);
+    n = state_save(&b, resume_pc);
+    memcpy(snes.sram, keep, sizeof keep);
+    printf("CHECK %lu %08X level %d pads %04X %04X held %02X%02X %02X%02X new %02X%02X mode %02X%02X\n", snes.frame, (unsigned)crc32_of(b, n), snes.wram[0xD3], snes.joy[0], snes.joy[1],
+           snes.wram[0x503], snes.wram[0x502], snes.wram[0x505], snes.wram[0x504], snes.wram[0x509], snes.wram[0x508], snes.wram[0x25], snes.wram[0x24]);
+    free(b);
+}
+static void checkpoint(uint32_t pc) {
+    static bool reached_end;
+    bool in_past = false, stopped = false;
+    if (settings.rewind && !rewind_is_open()) rewind_open(REWIND_BYTES);      /* after a load */
+    resume_pc = pc;
+    at_checkpoint = logic_waits = true;
+    if (rewind_running()) {
+        if (!rewind_arrived(pc)) { if (quitting) leave(0); at_checkpoint = false; return; }
+        in_past = stopped = true;
+    } else rewind_push(pc);
+    if (quitting && extra_where() != WHERE_BETWEEN) leave(0);       /* while something loads, a little further: there is a game to go on with */
+    extra_checkpoint(pc);
+    play_rumble();
+    if (test_trace) { trace_line(); trace_dump_state(); }
+    for (;;) {
+        bool back = settings.rewind && input_held(ACT_REWIND), wait = unfocused && settings.pause_unfocused;
+        if (in_past && !back) { rewind_let_go(); in_past = false; }
+        int page = back ? -1 : hotkeys();
+        if (page >= 0) {
+            sound_quiet();
+            menu_run(page);
+            settings_write();
+            stopped = true;
+        }
+        do_asked();
+        if (!back) reached_end = false;
+        if (!back && !wait && (!frozen || thaw || input_pressed(ACT_ADVANCE))) break;
+        stopped = true;
+        sound_quiet();
+        draw_picture(wait ? "Paused: the window is in the background" : back ? "\u25C0\u25C0" : "Frozen");
+        window_show();
+        if (frozen && !back) input_idle();
+        window_events();
+        if (wait) { SDL_Delay(testing_fast ? 0 : 30); continue; }
+        if (!input_held(ACT_REWIND)) continue;
+        double due = next_picture;
+        go_elsewhere();
+        extra_went_elsewhere();
+        next_picture = due;
+        rewind_step();                                /* comes back only if there is nothing older */
+        at_checkpoint = true;
+        half_picture = false;
+        if (!reached_end) say("This is as far back as it goes");
+        reached_end = true;
+    }
+    if (thaw) thaw--;
+    if (stopped) next_picture = clock_now();
+    at_checkpoint = false;
+}
+
+/* ================================================ scripted players, for tests ================================================ */
+
+static SDL_Joystick *test_pads[2], *test_pad;          /* test_pad: the one the actions are about, see "pad=2" */
+static int test_pad_now;
+static struct { unsigned long at; SDL_Scancode key; int button; } releases[32];
+
+static void push_key(SDL_Scancode key, bool down) {
+    SDL_Event e = { .type = down ? SDL_KEYDOWN : SDL_KEYUP };
+    e.key.state = down; e.key.keysym.scancode = key; e.key.keysym.sym = SDL_GetKeyFromScancode(key);
+    SDL_PushEvent(&e);
+}
+static void push_mouse(int type, const char *at, int button) {
+    SDL_Event e = { .type = (Uint32)type };
+    int x = 0, y = 0;
+    sscanf(at, "%dx%d", &x, &y);
+    if (type == SDL_MOUSEMOTION) { e.motion.x = x; e.motion.y = y; } else { e.button.x = x; e.button.y = y; e.button.button = (Uint8)button; }
+    SDL_PushEvent(&e);
+}
+static void push_window(int what, int x, int y) { SDL_Event e = { .type = SDL_WINDOWEVENT }; e.window.event = (Uint8)what; e.window.data1 = x; e.window.data2 = y; SDL_PushEvent(&e); }
+static void release_later(SDL_Scancode key, int button) {
+    for (int i = 0; i < 32; i++) if (!releases[i].at) { releases[i].at = now_tick + 3; releases[i].key = key; releases[i].button = button; return; }
+}
+/* key=NAME (tap) key+NAME key-NAME   pad+ pad- (plug in, pull out)   button=NAME button+NAME button-NAME   axis=NAME:-100..100
+ * pad=1 pad=2 (the pad all of these are about)   tap=NAME (a button, down and up within one frame)   pads (prints what the game has)
+ * mouse=XxY click=XxY rightclick=XxY wheel=N   shot=FILE size=WxH drop=FILE   focus- focus+ minimise restore   noaudio   memory   quit
+ * save=SLOT load=SLOT reset (at the next checkpoint, without the menu)
+ * level=N (as DKC2_LEVEL, from now on)
+ * move=X:Y (somebody moves the window) maximize unmaximize   where (what extra_where says, the screen saver)
+ * realtime (ends DKC2_FAST)
+ * hush (a message goes away now; otherwise after some seconds of real time)
+ * battery=N (as if the game saved: fills the battery memory)   random=SEED (0 = the player's own buttons again) */
+static int SDLCALL test_rumble(void *unused, Uint16 low, Uint16 high) { (void)unused; (void)high; printf("%lu shakes: %d\n", now_tick, low); return 0; }
+static void script_action(char *a) {
+    static const char *const names[] = { "key", "button" };
+    for (int i = 0; i < 2; i++) {
+        size_t n = strlen(names[i]);
+        if (strncmp(a, names[i], n) || !a[n] || !strchr("=+-", a[n])) continue;
+        SDL_Scancode key = i ? 0 : SDL_GetScancodeFromName(a + n + 1);
+        int button = i ? (int)SDL_GameControllerGetButtonFromString(a + n + 1) : -1;
+        if (i ? button < 0 || !test_pad : !key) { printf("%lu script: cannot do %s\n", now_tick, a); return; }
+        if (i) SDL_JoystickSetVirtualButton(test_pad, button, a[n] != '-'); else push_key(key, a[n] != '-');
+        if (a[n] == '=') release_later(key, button);
+        return;
+    }
+    char *value = strchr(a, '=');
+    if (value) value++;
+    if (!strcmp(a, "pad=1") || !strcmp(a, "pad=2")) { test_pads[test_pad_now] = test_pad; test_pad = test_pads[test_pad_now = value[0] - '1']; }
+    else if (!strcmp(a, "pads")) printf("%lu pads: %04X %04X, port 2 %d, game %02X%02X %02X%02X\n", now_tick, snes.joy[0], snes.joy[1], snes_pad2,
+                                        snes.wram[0x503], snes.wram[0x502], snes.wram[0x505], snes.wram[0x504]);
+    else if (!strncmp(a, "battery=", 8)) for (int i = 0; i < (int)sizeof snes.sram; i++) snes.sram[i] = (uint8_t)(atoi(value) + i * 7);
+    else if (!strncmp(a, "level=", 6)) test_level = atoi(value);
+    else if (!strncmp(a, "random=", 7)) random_seed = (uint32_t)atoi(value);
+    else if (!strncmp(a, "save=", 5)) test_save = atoi(value);
+    else if (!strncmp(a, "load=", 5)) window_ask(ASKED_LOAD, atoi(value));
+    else if (!strcmp(a, "reset")) window_ask(ASKED_RESET, 0);
+    else if (!strcmp(a, "pad+")) {
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+        SDL_VirtualJoystickDesc d = { .version = SDL_VIRTUAL_JOYSTICK_DESC_VERSION, .type = SDL_JOYSTICK_TYPE_GAMECONTROLLER, .naxes = 6, .nbuttons = 15,
+                                      .button_mask = 0x7FFF, .axis_mask = 0x3F, .name = "Test pad", .Rumble = test_rumble };
+        int index = SDL_JoystickAttachVirtualEx(&d);
+        test_pad = SDL_JoystickOpen(index);
+        if (!test_pad) printf("%lu script: no virtual pad: %s\n", now_tick, SDL_GetError());
+        else {
+            char id[40];
+            SDL_JoystickGetGUIDString(SDL_JoystickGetGUID(test_pad), id, sizeof id);
+            printf("%lu pad: %s, %s\n", now_tick, id, SDL_GetPlatform());
+            SDL_JoystickSetVirtualAxis(test_pad, 4, -32768); SDL_JoystickSetVirtualAxis(test_pad, 5, -32768); }
+#else
+        printf("%lu script: %s needs SDL 2.24\n", now_tick, a);
+#endif
+    } else if (!strcmp(a, "pad-") && test_pad) {
+        SDL_JoystickID id = SDL_JoystickInstanceID(test_pad);
+        for (int i = 0; i < SDL_NumJoysticks(); i++) if (SDL_JoystickGetDeviceInstanceID(i) == id) { SDL_JoystickDetachVirtual(i); break; }
+        SDL_JoystickClose(test_pad);
+        test_pad = NULL;
+    } else if (!strncmp(a, "tap=", 4) && test_pad) {
+        for (int down = 1; down >= 0; down--) { SDL_JoystickSetVirtualButton(test_pad, SDL_GameControllerGetButtonFromString(value), (Uint8)down); SDL_JoystickUpdate(); }
+    } else if (!strncmp(a, "axis=", 5) && test_pad) {
+        char *amount = strchr(value, ':');
+        if (amount) { *amount++ = 0; SDL_JoystickSetVirtualAxis(test_pad, SDL_GameControllerGetAxisFromString(value), (Sint16)(atoi(amount) * 327)); }
+    }
+    else if (!strncmp(a, "mouse=", 6)) push_mouse(SDL_MOUSEMOTION, value, 0);
+    else if (!strncmp(a, "click=", 6)) { push_mouse(SDL_MOUSEBUTTONDOWN, value, SDL_BUTTON_LEFT); push_mouse(SDL_MOUSEBUTTONUP, value, SDL_BUTTON_LEFT); }
+    else if (!strncmp(a, "rightclick=", 11)) push_mouse(SDL_MOUSEBUTTONDOWN, value, SDL_BUTTON_RIGHT);
+    else if (!strncmp(a, "wheel=", 6)) { SDL_Event e = { .type = SDL_MOUSEWHEEL }; e.wheel.preciseY = (float)atof(value); SDL_PushEvent(&e); }
+    else if (!strncmp(a, "shot=", 5)) snprintf(test_shot, sizeof test_shot, "%s", value);
+    else if (!strncmp(a, "size=", 5)) { int w = 0, h = 0; sscanf(value, "%dx%d", &w, &h); SDL_SetWindowSize(window, w, h); }
+    else if (!strncmp(a, "drop=", 5)) { SDL_Event e = { .type = SDL_DROPFILE }; e.drop.file = SDL_strdup(value); SDL_PushEvent(&e); }
+    else if (!strcmp(a, "focus-")) push_window(SDL_WINDOWEVENT_FOCUS_LOST, 0, 0);
+    else if (!strcmp(a, "focus+")) push_window(SDL_WINDOWEVENT_FOCUS_GAINED, 0, 0);
+    else if (!strcmp(a, "minimise")) push_window(SDL_WINDOWEVENT_MINIMIZED, 0, 0);
+    else if (!strcmp(a, "restore")) push_window(SDL_WINDOWEVENT_RESTORED, 0, 0);
+    else if (!strcmp(a, "maximize")) push_window(SDL_WINDOWEVENT_MAXIMIZED, 0, 0);
+    else if (!strcmp(a, "unmaximize")) push_window(SDL_WINDOWEVENT_RESTORED, 0, 0);
+    else if (!strncmp(a, "move=", 5)) { int x = 0, y = 0; sscanf(value, "%d:%d", &x, &y); push_window(SDL_WINDOWEVENT_MOVED, x, y); }
+    else if (!strcmp(a, "realtime")) { testing_fast = false; next_picture = clock_now(); sound_quiet();
+        if (sound_imagined) imagined_put = imagined_taken; else SDL_ClearQueuedAudio(audio);      /* the part without the clock left up to 9216 waiting: not what is measured */
+        audio_most = 0; }
+    else if (!strcmp(a, "hush")) message_end = SDL_GetTicks();
+    else if (!strcmp(a, "where")) printf("%lu where: %d, frame %lu, screen saver %s\n", now_tick, extra_where(), snes.frame, SDL_IsScreenSaverEnabled() ? "allowed" : "off");
+    else if (!strcmp(a, "noaudio")) { SDL_Event e = { .type = SDL_AUDIODEVICEREMOVED }; e.adevice.which = audio; SDL_PushEvent(&e); }
+    else if (!strcmp(a, "memory"))
+        printf("%lu memory: %08X, frame %lu, sound %s, clock %.4f\n", now_tick, (unsigned)crc32_of(snes.wram, sizeof snes.wram), snes.frame, audio ? "on" : "off", clock_now() / second());
+    else if (!strcmp(a, "quit")) { SDL_Event e = { .type = SDL_QUIT }; SDL_PushEvent(&e); }
+    else printf("%lu script: unknown action %s\n", now_tick, a);
+}
+static void script(void) {
+    static const char *at;
+    static bool begun;
+    if (!begun) { at = getenv("DKC2_ACTIONS"); begun = true; }
+    for (int i = 0; i < 32; i++) {
+        if (!releases[i].at || releases[i].at > now_tick) continue;
+        if (releases[i].key) push_key(releases[i].key, false);
+        else if (test_pad) SDL_JoystickSetVirtualButton(test_pad, releases[i].button, 0);
+        releases[i].at = 0;
+    }
+    while (at && *at) {
+        char *action, one[1200];
+        unsigned long when = strtoul(at, &action, 10);
+        if (*action != ':' || when > now_tick) break;
+        size_t n = strcspn(++action, ",");
+        snprintf(one, sizeof one, "%.*s", (int)n, action);
+        at = action + n + (action[n] == ',');
+        script_action(one);
+        fflush(stdout);
+    }
+}
+
+/* ================================================ start ================================================ */
+
+enum { ROM_SIZE = 0x400000, COPIER_HEADER = 512 };
+static uint8_t rom[ROM_SIZE];
+#define ROM_SHA1 "69d0f91bfd05837b44023e33a6699aa28fca19cb"
+static char trouble[1400];                             /* why there is no game yet, for the start screen */
+
+/* The user's ROM and nothing else: the program is this very version, translated. Leaves the reason in `trouble` if it is another file. */
+static bool take_rom(const char *path) {
+    size_t size;
+    const char *name = path;
+    for (const char *p = path; *p; p++) if (*p == '/' || *p == '\\') name = p + 1;
+    uint8_t *data = (uint8_t *)player_read(path, 64 << 20, &size), *p = data;
+    if (!data) { snprintf(trouble, sizeof trouble, "%s cannot be read.", path); return false; }
+    if (size == ROM_SIZE + COPIER_HEADER) { p += COPIER_HEADER; size = ROM_SIZE; }
+    char sum[41];
+    sha1_text(p, size, sum);
+    bool ours = size == ROM_SIZE && !strcmp(sum, ROM_SHA1);
+    if (ours) memcpy(rom, p, ROM_SIZE);
+    else if (size >= 4 && (!memcmp(data, "PK\3\4", 4) || !memcmp(data, "7z\xBC\xAF", 4) || !memcmp(data, "Rar!", 4)))
+        snprintf(trouble, sizeof trouble, "%s is a packed archive. Please unpack it first and give me the .sfc or .smc file inside.", name);
+    else if (size != ROM_SIZE)
+        snprintf(trouble, sizeof trouble, "%s is not the ROM: it has %zu bytes, the ROM has %d (or %d with a copier's header).", name, size, ROM_SIZE, ROM_SIZE + COPIER_HEADER);
+    else if (memcmp(p + 0xFFC0, "DIDDY'S KONG QUEST", 18))
+        snprintf(trouble, sizeof trouble, "%s has the right size but is another game.", name);
+    else if (p[0xFFD9] != 1 || p[0xFFDB] != 1)
+        snprintf(trouble, sizeof trouble, "%s is another edition of the game (%s, version 1.%d). I need the American one, version 1.1.", name, p[0xFFD9] == 1 ? "American" : p[0xFFD9] == 0 ? "Japanese" : "not American", p[0xFFDB]);
+    else snprintf(trouble, sizeof trouble, "%s is the right game, but some bytes of it were changed. I need an unchanged copy (SHA-1 69d0f91b...).", name);
+    free(data);
+    return ours;
+}
+static void busy(int done, int of) {
+    if (done % 8 && done != of) return;
+    menu_busy(done, of);
+    SDL_PumpEvents();                                 /* the window lives; what comes is looked at afterwards */
+}
+/* The ROM is in rom[]: take out of it what the program needs, for good. Without a place to write the game runs from the ROM this once. */
+static bool unpack_assets(void) {
+    char why[1400], to[1200];
+    if (!folder_ok) { say("Nothing can be written to %s: I will ask for the ROM again next time", player_folder); return false; }
+    snprintf(to, sizeof to, "%s", player_path("assets"));
+    assets_progress = busy;
+    bool ok = assets_install(rom, to, why, sizeof why) && assets_load(to, rom, why, sizeof why);      /* from here on the game has what it will have at the next start */
+    assets_progress = NULL;
+    if (test_log) printf("%lu assets: %s\n", now_tick, ok ? "written" : why);
+    if (ok) say("Ready. The ROM is not needed any more: all is in the folder \"assets\" now");
+    else say("%s I will ask for the ROM again next time", why);
+    return ok;
+}
+/* Versions until 2026-12-24 kept a copy of the ROM in the user's folder. The files in assets/ have just been read and checked, so it can go: only that one
+ * file, only there, and only if it is the very ROM. Anything else, and every ROM anywhere else, is the player's. */
+static void remove_old_copy(void) {
+    char path[1200], sum[41];
+    int64_t is;
+    size_t size;
+    snprintf(path, sizeof path, "%sdkc2.sfc", user_folder);
+    if (!*user_folder || !strcmp(user_folder, program_folder) || !file_is_there(path, &is) || is != ROM_SIZE) return;
+    char *data = player_read(path, ROM_SIZE, &size);
+    if (!data) return;
+    sha1_text(data, size, sum);
+    free(data);
+    if (size != ROM_SIZE || strcmp(sum, ROM_SHA1)) return;
+    file_remove(path);
+    if (test_log) printf("%lu assets: the old copy of the ROM is %s\n", now_tick, file_exists(path) ? "still there" : "removed");
+}
+static void get_the_game(const char *given) {
+    char kept[1200], broken[sizeof trouble] = "";
+    const char *folder = files_assets_folder();
+    bool loaded = folder && assets_load(folder, rom, broken, sizeof broken);
+    if (test_log && folder) printf("%lu assets: %s\n", now_tick, loaded ? "read" : broken);
+    if (loaded && given && !take_rom(given)) { say("%s", trouble); given = NULL; }         /* not needed; but the player should know. rom[] is as it was */
+    if (loaded && given) loaded = assets_load(folder, rom, broken, sizeof broken);          /* the right ROM once more: the files are as good */
+    *trouble = 0;
+    if (loaded) {
+        assets_tidy(folder);
+        if (assets_older() && folder_ok && !strcmp(folder, player_path("assets"))) {        /* everything is in rom[] now; written again in the forms of today */
+            assets_progress = busy;
+            bool ok = assets_install(rom, folder, broken, sizeof broken) && assets_load(folder, rom, broken, sizeof broken);
+            assets_progress = NULL;
+            if (test_log) printf("%lu assets: %s\n", now_tick, ok ? "written anew" : broken);
+        }
+        remove_old_copy();
+        return;
+    }
+    if (*broken) snprintf(trouble, sizeof trouble, "%.1100s Please give me your ROM once more, and I make the files again.", broken);
+    snprintf(kept, sizeof kept, "%s", player_path("dkc2.sfc"));
+    if (given) { if (take_rom(given)) goto have_it; }
+    else {
+        char before[sizeof trouble];
+        if (file_exists(kept)) {
+            if (take_rom(kept)) goto have_it;
+            if (!*broken) snprintf(trouble, sizeof trouble, "The copy of your ROM in %s is damaged. Please give me the ROM once more.", player_folder);
+        }
+        strcpy(before, trouble);
+        if (files_find_roms(program_folder, take_rom) || files_find_roms(player_folder, take_rom)) goto have_it;
+        strcpy(trouble, before);                       /* some other game's ROM lying there is not the player's mistake */
+    }
+    for (;;) {
+        char path[1024];
+        if (test_log && *trouble) printf("%lu trouble: %s\n", now_tick, trouble);
+        if (!menu_start_screen(path, sizeof path, trouble)) leave(0);
+        *trouble = 0;
+        if (take_rom(path)) break;
+    }
+have_it:
+    if (unpack_assets()) remove_old_copy();
+}
+
+static void show_failure(const char *text) {
+    if (test_log || getenv("DKC2_NO_DIALOG")) { printf("%lu failure: %s\n", now_tick, text); fflush(stdout); }
+    else SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, NAME, text, window);
+}
+static void show_fatal(const char *what) {
+    char text[600];
+    if (playing) { rewind_let_go(); battery_save(false); }
+    snprintf(text, sizeof text, "The game got to a place this program cannot handle. Your saves and saved states are untouched. Please report this line:\n\n%s", what);
+    show_failure(text);
+}
+
+static void set_icon(void) {                          /* a barrel, drawn here */
+    enum { N = 64 };
+    static uint32_t p[N * N];
+    for (int y = 0; y < N; y++)
+        for (int x = 0; x < N; x++) {
+            double t = (y - 31.5) / 29, off = fabs(x - 31.5), wide = fabs(t) < 1 ? 24 * (0.8 + 0.2 * sqrt(1 - t * t)) : 0;
+            bool hoop = (y >= 12 && y < 17) || (y >= 47 && y < 52), gap = fabs(fmod(off * 24 / (wide > 0 ? wide : 1) + 6, 12) - 6) < 0.8;
+            uint32_t c = hoop ? 0xFF9FB0BF : gap ? 0xFF7A4A1E : 0xFFB5793A;
+            p[y * N + x] = off > wide ? 0 : off > wide - 2 ? 0xFF4A2C10 : c;
+        }
+    SDL_Surface *s = SDL_CreateRGBSurfaceWithFormatFrom(p, N, N, 32, N * 4, SDL_PIXELFORMAT_ARGB8888);
+    if (s) { SDL_SetWindowIcon(window, s); SDL_FreeSurface(s); }
+}
+static bool open_window(void) {
+    SDL_Rect at;
+    extra_window_place(&at);
+    window = SDL_CreateWindow(NAME, at.x, at.y, at.w, at.h, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (settings.maximized ? SDL_WINDOW_MAXIMIZED : 0)
+                                                                | (settings.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
+    if (!window) return false;
+    extra_window_opened();
+    SDL_SetWindowMinimumSize(window, 299, 224);
+    renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_TARGETTEXTURE);
+    if (!renderer) renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE | SDL_RENDERER_TARGETTEXTURE);
+    if (!renderer) return false;
+    if (settings.vsync) SDL_RenderSetVSync(renderer, 1);
+    set_icon();
+    return true;
+}
+
+int main(int argc, char **argv) {
+    extern void (*fatal_hook)(const char *msg);
+    const char *given = NULL, *folder = getenv("DKC2_FOLDER");
+    bool fullscreen = false;
+    profile_init(&argc, argv, 0);                     /* players get the original's timing */
+    test_log = getenv("DKC2_LOG"); testing_fast = getenv("DKC2_FAST"); test_trace = getenv("DKC2_TRACE");
+    if (getenv("DKC2_RANDOM")) random_seed = (uint32_t)atoi(getenv("DKC2_RANDOM"));
+    if (getenv("DKC2_LEVEL")) test_level = atoi(getenv("DKC2_LEVEL"));
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--folder") && i + 1 < argc) folder = argv[++i];
+        else if (!strcmp(argv[i], "--fullscreen")) fullscreen = true;
+        else if (argv[i][0] == '-') { fprintf(stderr, "usage: dkc2 [ROM] [--fullscreen] [--folder PATH]\n"); return 1; }
+        else given = argv[i];
+    }
+    native_init();
+    if (native_mode && sw[SW_CYCLE_TIMING]) { fprintf(stderr, "NATIVE needs --enhanced: readable C takes no console time\n"); return 1; }
+    SDL_SetMainReady();
+    SDL_SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0");       /* buttons by position, whatever is printed on them */
+#ifdef SDL_HINT_WINDOWS_DPI_AWARENESS
+    SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
+#endif
+    SDL_SetHint(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, "0");
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER)) { fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
+    fatal_hook = show_fatal;
+    folder_ok = files_choose_folder(folder);
+
+    settings_defaults();
+    const char *ini = player_path("dkc2.ini");
+    bool ini_ok = settings_load(ini);
+    settings_changed = !file_exists(ini);
+    if (fullscreen) settings.fullscreen = 1;
+    if (!open_window()) { show_failure(SDL_GetError()); return 1; }
+    SDL_EventState(SDL_DROPFILE, SDL_ENABLE);
+    if (!ini_ok) say("%s", settings_problem);
+    else if (!folder_ok) say("Nothing can be saved, not writable: %s", player_folder);
+    input_open_pads(program_folder, player_folder);
+    next_picture = clock_now();
+    get_the_game(given);
+    settings_write();
+
+    sound_open();
+    if (settings.rewind) rewind_open(REWIND_BYTES);
+    checkpoint_hook = checkpoint;
+    video_on = 1;
+    wide_set(wide_wanted());
+    snes_init(rom, sizeof rom);
+    timing_set_mode(sw[SW_CYCLE_TIMING]);
+    uint32_t reset_pc = rom[0xFFFC] | rom[0xFFFD] << 8;
+    state_power_on(reset_pc);
+    battery_load();
+    if (test_log) printf("%lu state: %s\n", now_tick, state_unlisted() ? state_unlisted() : "complete");
+    if (settings.stopped && settings.autosave && !getenv("DKC2_NEW")) {
+        static SlotInfo last;
+        slot_look(SLOT_STOPPED, &last);
+        if (last.there && !last.trouble) menu_run(PAGE_WELCOME);      /* closing the window here leaves the question for the next start */
+    }
+    if (settings.stopped) { settings.stopped = 0; settings_changed = true; settings_write(); }
+    if (!*window_message()) {
+        if (input_any_pad()) say("Hold Select and Start for the menu, or press Esc");
+        else say("Esc: menu    F1: help");
+    }
+    state_nothing_to_lose = hurry = asked == ASKED_LOAD;
+    input_release_all();
+    playing = true;
+    next_picture = clock_now();
+    game_top(reset_pc);
+    leave(0);
+}

@@ -1,0 +1,189 @@
+# the scripts of the fights, the flying sword and the great bird, second half of bank $B6 (docs/bank6b.md); made from the NATIVE lines of c/bank6b_*.c
+B6C00A FightCommandShoot ; rts; C: bank6b_script.c command_shoot
+B6C071 FightCommandGoToWithoutShot ; rts; C: bank6b_script.c command_go_to_without_shot
+B6C082 FightCommandShotGoes ; rts; C: bank6b_script.c command_shot_goes
+B6C0A0 FightCommandPull ; rts; C: bank6b_script.c command_pull
+B6C0FF FightWindStops ; rts; C: bank6b_script.c wind_stops
+B6C122 FightCaptainPulls ; rts; C: bank6b_script.c captain_pulls
+B6C20B FightNothing ; rts; C: bank6b_script.c nothing
+B6C20C FightCommandSalvo ; rts; C: bank6b_script.c command_salvo
+B6C256 FightSalvo ; rts; C: bank6b_script.c salvo
+B6C28F FightGunSmoke ; rts; C: bank6b_script.c gun_smoke
+B6C2DA FightCommandRun ; rts; C: bank6b_script.c command_run
+B6C36C FightCaptainRuns ; rts; C: bank6b_script.c captain_runs
+B6C44F FightPutThere ; rts; C: bank6b_script.c put_there
+B6C45A FightCommandWait ; rts; C: bank6b_script.c command_wait
+B6C464 FightWaits ; rts; C: bank6b_script.c waits
+B6C474 FightCommandFlyByHits ; rts; C: bank6b_script.c command_fly_by_hits
+B6C48A FightCommandCaptainLooks ; rts; C: bank6b_script.c command_captain_looks
+B6C4AE FightCommandLookToKong ; rts; C: bank6b_script.c command_look_to_kong
+B6C4D3 FightCommandMark ; rts; C: bank6b_script.c command_mark
+B6C4F1 FightCommandBreakIt ; rts; C: bank6b_script.c command_break_it
+B6C504 FightCommandWaitForKong ; rts; C: bank6b_script.c command_wait_for_kong
+B6C50E FightWaitsForKong ; rts; C: bank6b_script.c waits_for_kong
+B6C51F FightCommandAway ; rts; C: bank6b_script.c command_away
+B6C52B FightCommandHooks ; rts; C: bank6b_script.c command_hooks
+B6C591 FightCommandSetHeight ; rts; C: bank6b_script.c command_set_height
+B6C59D FightGoalFrom ; rts; C: bank6b_script.c goal_from
+B6C5AF FightCommandFlyToHeight ; rts; C: bank6b_script.c command_fly_to_height
+B6C5BB FightCommandSecondBirdBegins ; rts; C: bank6b_script.c command_second_bird_begins
+B6C603 FightCommandTremble ; rts; C: bank6b_script.c command_tremble
+B6C635 FightCommandEggsWhole ; rts; C: bank6b_script.c command_eggs_whole
+B6C643 FightCommandCanBeHurt ; rts; C: bank6b_script.c command_can_be_hurt
+B6C64F FightCommandRiderGoes ; rts; C: bank6b_script.c command_rider_goes
+B6C657 FightCommandRider ; rts; C: bank6b_script.c command_rider
+B6C68B FightCommandBurst ; rts; C: bank6b_script.c command_burst
+B6C6BE FightCommandOtherSide ; rts; C: bank6b_script.c command_other_side
+B6C6C8 FightCommandNoTurning ; rts; C: bank6b_script.c command_no_turning
+B6C6D2 FightCommandTurning ; rts; C: bank6b_script.c command_turning
+B6C6DC FightCommandEggsFall ; rts; C: bank6b_script.c command_eggs_fall
+B6C6EF FightCommandFlyToCorner ; rts; C: bank6b_script.c command_fly_to_corner
+B6C7B4 FightCommandBeginAgainAt ; rts; C: bank6b_script.c command_begin_again_at
+B6C7C4 FightCommandBeginAgainBySide ; rts; C: bank6b_script.c command_begin_again_by_side
+B6C7E0 FightCommandPause ; rts; C: bank6b_script.c command_pause
+B6C7EF FightCommandEggEndsPause ; rts; C: bank6b_script.c command_egg_ends_pause
+B6C7FF FightCommandShake ; rts; C: bank6b_script.c command_shake
+B6C816 FightCommandTakeEgg ; rts; C: bank6b_script.c command_take_egg
+B6C848 FightCommandDropEgg ; rts; C: bank6b_script.c command_drop_egg
+B6C977 FightCommandGoTo ; rts; C: bank6b_script.c command_go_to
+B6C994 FightCommandTurn ; rts; C: bank6b_script.c command_turn
+B6C9C4 FightCommandHoverOpen ; rts; C: bank6b_script.c command_hover_open
+B6C9E5 FightCommandHoverUsual ; rts; C: bank6b_script.c command_hover_usual
+B6C9FF FightCommandHover ; rts; C: bank6b_script.c command_hover
+B6CA27 FightHovers ; rts; C: bank6b_script.c hovers
+B6CA9E FightBlowIsOver ; rtl; C: bank6b_script.c blow_is_over
+B6CAA9 FightCommandAnimate ; rts; C: bank6b_script.c command_animate
+B6CAB7 FightAnimateFrom ; rts; C: bank6b_script.c animate_from
+B6CAD7 FightWaitsForTurn ; rts; C: bank6b_script.c waits_for_turn
+B6CAE3 FightCommandPriority ; rts; C: bank6b_script.c command_priority
+B6CB0D FightCommandEggPriority ; rts; C: bank6b_script.c command_egg_priority
+B6CB2E FightBeginToTurn ; rts; C: bank6b_script.c begin_to_turn
+B6CB65 FightCommandFlyBy ; rts; C: bank6b_script.c command_fly_by
+B6CB77 FightCommandFlyTo ; rts; C: bank6b_script.c command_fly_to
+B6CC53 FightFlies ; rts; C: bank6b_script.c flies
+B6CE3B FightWayBounce ; x, y pixels in each frame, for FightBounceOff
+B6CEA7 FightBounceOffFar ; rtl; C: bank6b_script.c bounce_off_far
+B6CEBE FightBounceOff ; rts; C: bank6b_script.c bounce_off
+B6CF65 FightContactKeepsSide ; rtl; C: bank6b_script.c contact_keeps_side
+B6CF78 FightArrived ; rts; C: bank6b_script.c arrived
+B6CF91 FightEggSide3 ; rtl; C: bank6b_script.c egg_side_3
+B6CF96 FightEggSide1 ; rtl; C: bank6b_script.c egg_side_1
+B6CF9B FightEggSideMinus1 ; rtl; C: bank6b_script.c egg_side_minus_1
+B6CFA0 FightEggSide0 ; rtl; C: bank6b_script.c egg_side_0
+B6CFA5 FightEggSide2 ; rtl; C: bank6b_script.c egg_side_2
+B6CFAA FightEggSideMinus2 ; rtl; C: bank6b_script.c egg_side_minus_2
+B6CFCA FightRiderSide10 ; rtl; C: bank6b_script.c rider_side_10
+B6CFD1 FightRiderSide0 ; rtl; C: bank6b_script.c rider_side_0
+B6CFD8 FightRiderSideMinus10 ; rtl; C: bank6b_script.c rider_side_minus_10
+B6CFDF FightRiderSide ; rts; C: bank6b_script.c rider_side
+B6D008 FightGoOnWithScript ; rts; C: bank6b_script.c go_on_with_script
+B6D010 FightNextCommand ; part of go_on_with_script; no C of its own: command 42 may leave its caller, too
+B6D02E FightTwoParts ; type routine, ends with jml [$05A9]; C: bank6b_script.c two_parts
+B6D06E FightOnlyAnimates ; type routine, ends with jml [$05A9]; C: bank6b_script.c only_animates
+B6D079 FightWayHover ; circle, x and y pixels in each step; then to and fro
+B6D0D1 FightPullNumbers ; by hits left: addresses of three words, for the gun that draws in air (docs/bank6b.md); from $B6D135 on for level $6B
+B6D171 FightFightTypes2 ; type routine, ends with jml [$05A9]; C: bank6b_sword.c fight_types_2
+B6D177 FightTypes2 ; 21 addresses, by A of $B6D171
+B6D1A1 FightSword ; type routine, ends with jml [$05A9]; C: bank6b_sword.c sword
+B6D358 FightLookAfterBarrel ; rts; C: bank6b_sword.c look_after_barrel
+B6D3C1 FightBarrelIsGone ; rts; C: bank6b_sword.c barrel_is_gone
+B6D3EB FightNextBarrel ; rts; C: bank6b_sword.c next_barrel
+B6D424 FightRandomPlace ; rts; C: bank6b_sword.c random_place
+B6D451 FightBarrelPlaces ; how many, then x: left side of the sword's level
+B6D463 FightBarrelPlaces2 ; the same, right side
+B6D471 FightSwordMoves ; rts; C: bank6b_sword.c sword_moves
+B6D7F0 FightSwayFar ; rtl; C: bank6b_sword.c sway_far
+B6D7F4 FightSway ; rts; C: bank6b_sword.c sway
+B6D827 FightFlickerAngryFar ; rtl; C: bank6b_sword.c flicker_angry_far
+B6D82B FightFlickerFar ; rtl; C: bank6b_sword.c flicker_far
+B6D82F FightFlickerAngry ; rts; C: bank6b_sword.c flicker_angry
+B6D835 FightFlicker ; rts; C: bank6b_sword.c flicker
+B6D863 FightFlickerAngryByNumber ; rts; C: bank6b_sword.c flicker_angry_by_number
+B6D869 FightFlickerByNumber ; rts; C: bank6b_sword.c flicker_by_number
+B6D897 FightWayRound ; x, y words: the sword flies round once
+B6D923 FightBankBa ; rts; C: bank6b_sword.c bank_ba
+B6D929 FightNextPiece ; rts; C: bank6b_sword.c next_piece
+B6D9B0 FightStepLooksRound ; rts; C: bank6b_sword.c step_looks_round
+B6D9DD FightStepEnters ; rts; C: bank6b_sword.c step_enters
+B6DA16 FightStepStrikes ; rts; C: bank6b_sword.c step_strikes
+B6DA5F FightStepBrakes ; rts; C: bank6b_sword.c step_brakes
+B6DA93 FightStepGoesOn ; rts; C: bank6b_sword.c step_goes_on
+B6DAAF FightSwordShoots ; rts; C: bank6b_sword.c sword_shoots
+B6DB36 FightShootingEnds ; rtl; C: bank6b_sword.c shooting_ends
+B6DB52 FightAddGrip ; rts; C: bank6b_sword.c add_grip
+B6DB86 FightTakeOffGrip ; rts; C: bank6b_sword.c take_off_grip
+B6DBBA FightNextGrip ; rtl; C: bank6b_sword.c next_grip
+B6DBD2 FightToTheSword ; rtl; C: bank6b_sword.c to_the_sword
+B6DBE0 FightPartAppears ; rtl; C: bank6b_sword.c part_appears
+B6DBF6 FightHides ; rtl; C: bank6b_sword.c hides
+B6DBFC FightSwordTurns ; rts; C: bank6b_sword.c sword_turns
+B6DC1F FightFlipFar ; rtl; C: bank6b_sword.c flip_far
+B6DC23 FightFlip ; rts; C: bank6b_sword.c flip
+B6DC2B FightAllFlip ; rtl; C: bank6b_sword.c all_flip
+B6DC3F FightHasTurned ; rtl; C: bank6b_sword.c has_turned
+B6DC9B FightFollowKong ; rts; C: bank6b_sword.c follow_kong
+B6DD13 FightStepIsOver ; rts; C: bank6b_sword.c step_is_over
+B6DD63 FightSwordShot ; rtl; C: bank6b_things.c sword_shot
+B6DE34 FightShot ; type routine, ends with jml [$05A9]; C: bank6b_things.c shot
+B6DF9F FightLookAfterHooks ; rts; C: bank6b_sword.c look_after_hooks
+B6E068 FightCalmColours ; rts; C: bank6b_sword.c calm_colours
+B6E08F FightFlickerHurt ; numbers of palettes
+B6E0A3 FightFlickerCalm
+B6E0B3 FightHookLists ; by hits left - 1: address of number, then x, y of each hook
+B6E0F3 FightSwordHook ; type routine, ends with jml [$05A9]; C: bank6b_things.c sword_hook
+B6E275 FightSwordIsHit ; rts; C: bank6b_sword.c sword_is_hit
+B6E3AA FightWaysHurt ; x, y words: where the sword flies after a hit
+B6E3EA FightStepHurt ; rts; C: bank6b_sword.c step_hurt
+B6E41C FightGoWay ; rts; C: bank6b_sword.c go_way
+B6E46E FightStepComesBack ; rts; C: bank6b_sword.c step_comes_back
+B6E49E FightBarrelToThrow ; type routine, ends with jml [$05A9]; C: bank6b_things.c barrel_to_throw
+B6E504 FightBarrelWasTaken ; rts; C: bank6b_things.c barrel_was_taken
+B6E55D FightThisFliesOff ; rts; C: bank6b_things.c this_flies_off
+B6E55F FightThrownFliesOff ; rts; C: bank6b_things.c thrown_flies_off
+B6E591 FightBarrelHasMessage ; rts; C: bank6b_things.c barrel_has_message
+B6E69F FightTouchWithBoxes ; rts; C: bank6b_sword.c touch_with_boxes
+B6E736 FightBoxOfListFar ; rtl; C: bank6b_sword.c box_of_list_far
+B6E73A FightSetNextBox ; rts; C: bank6b_sword.c set_next_box
+B6E743 FightBoxOfList ; rts; C: bank6b_sword.c box_of_list
+B6E79E FightAnimatedA ; type routine, ends with jml [$05A9]; C: bank6b_things.c animated_a
+B6E7A5 FightFrontHalf ; type routine, ends with jml [$05A9]; C: bank6b_things.c front_half
+B6E80D FightStepFallsApart ; rts; C: bank6b_sword.c step_falls_apart
+B6E8C5 FightSmallStep ; rts; C: bank6b_sword.c small_step
+B6E8FC FightWayBack ; the sword comes back
+B6E97C FightBarrelComes ; type routine, ends with jml [$05A9]; C: bank6b_things.c barrel_comes
+B6E9DD FightAnimatedB ; type routine, ends with jml [$05A9]; C: bank6b_things.c animated_b
+B6E9E4 FightBeatenSword ; type routine, ends with jml [$05A9]; C: bank6b_things.c beaten_sword
+B6EA7F FightFlyingPartStepsFar ; rtl; C: bank6b_things.c flying_part_steps_far
+B6EA83 FightFlyingPartSteps ; rts; C: bank6b_things.c flying_part_steps
+B6EAA4 FightBeatenPart ; type routine, ends with jml [$05A9]; C: bank6b_things.c beaten_part
+B6EAB8 FightPiece ; type routine, ends with jml [$05A9]; C: bank6b_things.c piece
+B6EC0A FightPieceTurnsBack ; rts; C: bank6b_things.c piece_turns_back
+B6EC1A FightSwordNumbers ; by hits left: addresses of 10 words (docs/bank6b.md)
+B6ECF3 FightEgg ; type routine, ends with jml [$05A9]; C: bank6b_bird.c egg
+B6F063 FightEggIsLost ; rts; C: bank6b_bird.c egg_is_lost
+B6F102 FightEggWaits ; rts; C: bank6b_bird.c egg_waits
+B6F266 FightShellFlies ; rts; C: bank6b_bird.c shell_flies
+B6F2CE FightRainIsOver ; rts; C: bank6b_bird.c rain_is_over
+B6F326 FightEggsRain ; rts; C: bank6b_bird.c eggs_rain
+B6F571 FightBird ; type routine, ends with jml [$05A9]; C: bank6b_bird.c bird
+B6F71A FightEggPicture ; rtl; C: bank6b_bird.c egg_picture
+B6F725 FightEggHasPicture ; rtl; C: bank6b_bird.c egg_has_picture
+B6F72F FightEggSpins ; rtl; C: bank6b_bird.c egg_spins
+B6F746 FightEggIsEmpty ; rtl; C: bank6b_bird.c egg_is_empty
+B6F753 FightLateAnimations ; rtl; C: bank6b_bird.c late_animations
+B6F7C3 FightBirdHead ; type routine, ends with jml [$05A9]; C: bank6b_bird.c bird_head
+B6F82D FightBirdIsHit ; rts; C: bank6b_bird.c bird_is_hit
+B6F8EE FightBouncesOff ; rts; C: bank6b_bird.c bounces_off
+B6F8F3 FightRiderGoes ; rts; C: bank6b_bird.c rider_goes
+B6F904 FightBeginToFall ; rtl; C: bank6b_bird.c begin_to_fall
+B6F932 FightBirdBegin ; script
+B6F94A FightBirdFromLeft ; script (probably)
+B6FA2C FightBirdFromRight ; script (probably)
+B6FB0E FightBirdWild ; script, with two hits left or less
+B6FC76 FightBirdWild2 ; the same, from the other side
+B6FDDE FightBirdAfterRain ; script
+B6FDEA FightBirdHit ; script
+B6FDFA FightBirdHitWild ; script
+B6FE24 FightBirdNumbers ; by hits left: addresses of 14 words (docs/bank6b.md)
+B6FE9E FightBurstFar ; rtl; C: bank6b_bird.c burst_far
+B6FEA2 FightBurst ; rts; C: bank6b_bird.c burst

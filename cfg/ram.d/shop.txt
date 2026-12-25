@@ -1,0 +1,81 @@
+# <hex address> <hex size> <name> ; meaning, unit (docs/shop.md)
+00C8 2 SpriteAt ; a 24-bit pointer, $CA = $7E
+00CE 2 TextFrom ; a 24-bit pointer
+0617 2 OtherLanguage ; 0 English, else French
+064A 1 ShowIsland ; a new game: the picture goes down from the top of the island first
+064C 2 ShowIslandWait
+064E 2 TalkWait ; frames
+0652 2 MenuLines
+0654 2 MenuLine ; 1 ...
+0658 2 TalksLeft
+065A 2 MenuLastTop ; lines - 2: from there on the arrow moves and not the text
+065C 2 TalkTexts ; the list of texts, bank $F7
+065E 2 AfterText ; frame routine that follows when the text has changed
+0660 2 MoreText ; bank $F7: another 6 lines belong to this text; 0 = no
+0662 2 UpperText ; VRAM
+0664 2 LowerText
+0670 2 ArrowKept
+0672 2 RankTexts
+067A 2 MenuStep ; bank $B4: the same in the menu, 0 = the menu itself
+067D 2 LastTalkFrame ; the frame $8CD9 jumps there, bank $B4
+067F 2 AfterStory ; ... when the texts are through and the picture is dark
+0681 2 NameSizes ; low byte: 1 = for vblank; high byte: letters * 2
+0685 2 SizeWord
+0687 2 SizeBits ; bit in the word of OAM's high bits, moves down
+0689 2 Talker
+068B 2 NameFrom ; a name that is made in several frames
+068D 2 NameLeft
+068F 2 NameTo
+0691 2 NameTile
+0693 2 NamePlace
+0695 2 NameTiles
+069B 2 NextMapX ; the camera of the next frame
+069D 2 NextMapY
+06A1 2 TextFlags
+06A3 2 WayFlags ; level.h has a MapFlags of its own
+06A5 2 TalkFlags
+06A7 2 SpritesLeft
+06A9 2 IslandPlace ; ... the place on the island, kept while a world's map is shown
+06AB 2 MapPlace ; 0-$77
+06AD 2 MapPlaceNext ; where the Kongs walk by themselves, 0 = nowhere
+06AF 2 RoadPoint ; walking: address in $B4 of the point; 0 = standing
+06B1 2 MapNumber ; 0 the island, 1-9 worlds (4 and 9 are one), 10-14 the lost world as seen from five Klubbas
+06B3 2 WalkSpeed ; pixels per frame
+06B5 2 ArrowPlace ; sprite: y << 8 | x
+06B7 2 KongMapY
+06B9 2 WalkXStep ; 1 or -1
+06BB 2 WalkYStep
+06BD 2 WalkError ; as in drawing a line: when it gets negative, a step along the short side
+06BF 2 WalkErrorStep
+06C1 2 WalkWidth
+06C3 2 WalkHeight
+06C5 2 RoadPointsLeft
+06C7 2 MapLeft ; where the middle of the picture may be
+06C9 2 MapRight
+06CB 2 MapTop
+06CD 2 MapBottom
+06CF 2 NewPlaceState ; what happened in the level, for the place on the map
+0792 2 RoadNumber
+079C 2 TalkStep ; bank $B4: what the frame does in the state $8D4E
+079E 1 QuestionsLeft
+079F 2 Question ; 4 words: text, time, choices, the right one
+07A5 3 CoinDigits ; ones, tens, hundreds
+07B2 E WorldRooms ; by world: levels with bonus rooms << 8 | still to be found
+08CA 2 BananaCoins ; pays everybody but Klubba; the low byte counts
+08CC 2 KremCoins ; pays Klubba
+08CE 2 HeroCoins ; the large coins with DK, + 1 (probably: 1 is taken off before it is compared)
+08D0 2 CoinsToBeat ; the next rank of the list at $B4BED1
+08D2 E HeardCranky ; by world - 1; bit = line of the menu
+08E0 7 HeardCollege
+08E7 9 HeardFunky ; by world - 1
+08F0 9 QuizWon ; bits 0-2
+08F9 1 LostWorldWon ; levels won behind Klubba; at 5 the last boss is open
+08FA 1 KlubbaPaid ; bit n = Klubba of world n lets one pass
+08FB 1 Met ; bits 0-4: has talked to 0 Cranky ... 4 Klubba; $20 Cranky in the lost world; $40 the game was won
+08FC 2 MapState
+0900 2 ReturnMap ; the map one goes back to from Klubba's
+2A00 1B0 RoadStates ; 108 * open, address in B4
+3200 1E0 Places ; 120 * state, kind, address in B4
+3A00 200 NameSprites
+5972 20 PlaceBits ; 2 bits a place
+5992 20 RoadBits ; 1 bit a road

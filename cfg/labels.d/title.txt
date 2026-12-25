@@ -1,0 +1,85 @@
+# <CPU address> <UniqueName> ; comment (docs/title.md)
+8090DA OpenLogos
+8093B8 LogosFrame ; Rare, then Nintendo
+8097CD OpenPlayerChoice
+8099A7 PlayerChoiceAgain ; after a song has been loaded
+8099C3 PlayerChoiceFrame ; one player, team, contest and, hidden, songs and codes
+809C99 SongNames ; 32 addresses, then the texts
+809DE2 DrawSongName
+809E75 CodeNoBarrels ; 8 words: buttons
+809E85 CodeLives ; 8 words
+809E95 IslandDark1 ; HDMA: colours of the island below the horizon
+809EC0 IslandDark2
+809EEB IslandDark3
+809F16 IslandDark4
+809F41 IslandDark5
+809F6C IslandWindow ; HDMA: rounds the island's lower edge off
+809F85 OpenSecondEnding
+80A2CF SecondEndingFrame
+80A4A1 FindFreeBlock
+80A4B7 MoveShip
+80A518 MoveHair
+80A524 UnusedAnimate ; never used
+80A545 MoveLight
+80A5C3 UnusedFall ; never used
+80A5F1 OpenFileMenu
+80A62B UnusedSaveOnePart ; never used
+80A82B PutCoin
+80A866 FileLines ; 3 words, VRAM
+80A86C FileMenuFrame
+80AB7B EraseFile
+80ABA0 CopyFile
+80ABE8 FileAddresses ; 3 words, bank B0
+80ABEE LeaveFileMenu
+80AC20 LineAbove ; 7 bytes: the line of the menu that the pad leads to
+80AC27 LineBelow
+80AC2E LineToTheLeft
+80AC35 LineToTheRight
+80AC3C DrawLanguage
+80AC50 DrawStereo
+80AC63 DrawFiles
+80ACA5 LookAtFile
+80ACB6 DrawFile
+80AD94 DrawProgress
+80AF53 DrawCharacter
+80AF83 DrawTiles
+80AFBA DrawMode7Tiles
+80AFFE DropWhatIsNoPad
+80B061 ReadMenuPads
+80B0DB JoinPads
+80B0EE WaitForMenuFrame ; A = NMI handler; as WaitForFrame, with the timer IRQ
+80B109 ClearTileMap
+80B12E StarColors ; 16 bytes of grey
+80B13E TitleRandom
+80B15E SetZoom
+80B18E MakeMatrix
+80B1CF TimesSine
+80B1EC TimesCosine
+80B209 CosineOrOne
+80B20C SineOrOne
+80B217 SineBytes ; 256 signed bytes
+80B317 NintendoColors ; 48 pairs: red and green, blue
+80B377 RareColors ; 32 times red, green, blue
+80B3D7 OpenTitle
+80B461 TitleScreenFrame
+80B560 SetUpTitlePicture
+80B5FA OpenCopyright
+80B681 CopyrightFrame ; (c) 1995 Nintendo
+ED7447 LanguageNames ; addresses in bank ED: rectangles of tiles
+ED7639 FileHeads ; by TwoPlayerMode
+ED7717 EmptyFileLine
+ED783B MenuCharacters
+ED7889 PercentSign
+ED7893 StereoNames
+80F3FB SetUpCredits ; C: title_credits.c set_up_credits
+80F482 CreditsFrame ; not C: waits
+80F946 DrawCastName ; C: title_credits.c draw_cast_name
+80FA11 CastWalker ; type through B38906. C: title_cast.c cast_walker
+80FA40 CastWalkerFromList ; type through B3890A. C: title_cast.c cast_walker_from_list
+80FA7C OpenGameOver ; probably the game over screen: from BBBE77
+80FAC0 GameOverFrame ; probably
+BAB31B JumpToLastFrame ; jmp ($067D)
+BAB31E BonusScreenFrame ; not C: may leave to mode 87E1
+BAB6F6 StaffRollFrame ; not C: jmp ($067F)
+BAB8F9 RestartAfterRoll
+BAB8FD GoToUnusedStory ; C: title_credits.c go_to_unused_story; never seen

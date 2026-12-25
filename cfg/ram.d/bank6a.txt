@@ -1,0 +1,31 @@
+# <hex address> <hex size> <name> ; meaning, unit (docs/bank6a.md). The fights use the memory of the talk screens: $0650-$0662 and $06A1-$06A5 have their names from area shop
+070B 2 HitsToRest ; the captain: hits until he lies down for a while
+0721 2 ScriptWait ; frames
+0727 2 ShotsLeft ; of this salvo
+0729 2 ShotWait ; frames until the next shot
+072B 2 RunDust ; object that goes along with the captain when he runs, 0 = none
+072D 2 PullTime ; frames that the gun still draws in air, 0 = it does not
+0731 2 ShakeWait ; frames until the trembling captain moves the other way
+0733 2 Shaken ; object that trembles with him, 0 = none
+0735 2 SpecialShot ; object: the shot that can be thrown back, 0 = none
+0737 2 ShotList ; bank $BA: the next shot of the salvo
+0739 2 WindObject ; the air that the gun draws in, 0 = none
+073B 2 BarrelWithKong ; object of type $1A8, 0 = none
+073D 2 HurtPause ; frames in which the boss and the Kongs do not feel each other
+073F 2 FlickerAt ; bank $B6: pairs of palette numbers
+0741 2 FlickerEnd
+0743 2 FlickerWait ; frames
+0745 2 FlickerEvery ; frames for each pair
+0747 2 StepWait ; frames
+0749 2 StepTurn ; how the y speed goes to its target
+074B 2 StepHeight ; y, pixels
+074D 2 StunTime ; frames in which the ground shakes
+074F 2 TntBarrel ; object, 0 = none
+0751 2 PiecesWait ; frames until the next piece flies off a beaten boss
+0753 2 PiecesList ; bank $B6, 12 bytes for each piece
+075B 2 ApeUpper ; the tied ape: his second object
+075D 2 ApeRope ; his rope, object
+075F 2 ApeObject ; his first object
+0761 2 Ape0761 ; written by $B6A838 (2), no reader seen
+0763 2 ApeHits ; how often the captain has hit him
+0925 2 DizzyTime ; frames, $100 at the start

@@ -1,0 +1,30 @@
+# <hex address> <hex size> <name> ; meaning, unit (docs/scene.md)
+059B 2 SceneDma ; for $420B/$420C: bit 0 sprites, bits 8-15 the level's HDMA channels
+0094 2 UploadProgram ; index into UploadPrograms
+0096 2 FrameProgram ; index into FramePrograms
+00EF 2 PaletteQueueRead ; 0-15
+00F1 2 PaletteQueueWrite
+0913 2 BackColor ; cold water: colour behind everything; sunset: colours have changed
+0915 2 ColdTime ; frames until the water is warm (or liquid) again
+0917 2 ColdLevel ; 0 as always, B4 all cold
+091D 2 AcidPicture
+0929 2 FireworkColors ; first colour of the rocket's palette, 0 none
+092B 2 FireworkPlace ; 0-15
+092D 1 FireworksMost
+092E 2 FireworksNow
+0957 2 LavaPicture ; * 2, 0-28
+0959 2 SteamList ; the level's list, offset
+095B 8 SteamColumns ; 4: place in layer 3's map, 8000 tall, 4000 to be wiped out
+0963 8 SteamShown ; 4: offset in the list, 0 free
+0989 2 Lantern ; object, 0 none
+0AFE 2 FloorScrollLimit ; how far down the camera may go
+0B00 2 SpriteTileNormal ; UploadQueueLimit when no tiles of the background are due
+0D4A 2 WaterSpeed ; 1/256 pixel per frame, 8000 at once; castle: 8000-8FFF waits
+0D4D 1 WaterYFraction ; of the floor, too
+0D4E 2 WaterY ; pixels in the level, negative none
+0D50 2 WaterSpeedWanted
+0D52 2 WaterYWanted
+0D54 2 FloorY ; the floor that rises
+0D56 2 FloorFlags ; 1 stop, 4000 there were two Kongs
+19BE 2 MistSpeed ; 1/256 pixel per frame; fair: frames to the next rocket
+19C0 2 Wind ; + to the right; fair: rockets left in this round

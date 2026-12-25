@@ -1,0 +1,21 @@
+# <hex address> <hex size> <name> ; meaning, unit (docs/kernel.md)
+0502 2 PadHeld1 ; as in $4218
+0504 2 PadHeld2
+0506 2 PadPressed1 ; new in this frame
+0508 2 PadPressed2
+050A 2 PadReleased1
+050C 2 PadReleased2
+050E 2 PadHeld ; of the one whose turn it is
+0510 2 PadPressed
+0512 1 Brightness ; for INIDISP
+0513 1 FadeStep ; 0 none, n brighter every n frames, 80|n darker
+0514 1 FadeCount
+0593 2 ActiveKong ; object address
+0595 2 ActiveKongState
+0597 2 OtherKong
+0599 2 OtherKongState
+05FB 2 DemoMode ; 0 played, 1 demonstration, 2 recording
+060D 2 TwoPlayerMode ; 0 one player, 1 team, 2 contest
+060F 2 TwoPlayerTurn
+08A2 2 ActiveKongNumber
+08A4 2 ActiveKongIndex

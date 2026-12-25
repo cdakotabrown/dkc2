@@ -1,0 +1,25 @@
+# <hex address> <hex size> <name> ; meaning (docs/objects.md). What other areas have named already is not here
+0A3E 2 EffectX ; where the next effect is made
+0A40 2 EffectY
+05A9 2 ObjectReturn ; where a type's routine jumps when it has finished: $8052, or $80D5 while something is frozen
+05AB 2 ObjectReturnBank ; always $B3
+0D76 2 AnimalHoldX ; where an animal is carried, from the Kong
+0D78 2 AnimalHoldY
+0D82 2 KongInBarrel ; the barrel that has a Kong, 0 = none
+09FC 2 DeferredEnd ; bytes used in DeferredCalls
+09FE 28 DeferredCalls ; 5 bytes each: address (3), object (2); room for 8 (probably: $0A2A is something else)
+19A6 2 WebShots ; shots of type $108 that are on their way
+19A8 2 LastInvincibilityBarrel
+19CE 2 InvincibleObject ; object of the running invincibility (type $0E0), 0 = none
+0A2A 2 TrailX ; the active Kong's place when it was written down last
+0A2C 2 TrailY
+08BC 2 Bananas ; decimal
+08BE 2 Lives
+08C0 2 LivesShown ; probably
+096D 2 BananasToAdd ; decimal, on their way to the counter (probably)
+0911 2 GaugeValue ; type $12C shows it as a place on the screen
+19AA 1 HumsWasp ; the things that hum in this frame count themselves here; cleared before each frame. Wasps ($218) and others: effect 3D
+19AB 1 HumsDragonfly ; $220: effect 3F
+19AC 1 HumsFish ; $1F8 and types of area objects2: effect 68 or 65
+19AE 1 HumsInvincible ; $0E0: effect 50
+19AF 1 HumsFifth ; effect 52; nobody seen who counts it

@@ -1,0 +1,77 @@
+# code of the fights that nothing in the listing leads to (docs/bank6a.md)
+# <CPU address> m16 x16
+# step of a script, table $B6B69F
+B6B995 m16 x16
+B6BA3F m16 x16
+B6BA97 m16 x16
+B6BAB8 m16 x16
+B6BABF m16 x16
+B6BAD8 m16 x16
+B6BBA4 m16 x16
+B6BD73 m16 x16
+B6BD7D m16 x16
+B6BD84 m16 x16
+B6BDA4 m16 x16
+B6BDE2 m16 x16
+B6BE00 m16 x16
+B6BE0D m16 x16
+B6BE85 m16 x16
+B6BEC5 m16 x16
+B6BEDA m16 x16
+B6BEE8 m16 x16
+B6BEEE m16 x16
+B6BF11 m16 x16
+# salvo, table $B6C244
+B694F3 m16 x16
+B69572 m16 x16
+B696B5 m16 x16
+B69747 m16 x16
+B697FC m16 x16
+B69877 m16 x16
+B69917 m16 x16
+# step set by code
+B68BBB m16 x16
+B68C27 m16 x16
+B68C6B m16 x16
+B68C82 m16 x16
+B69DC2 m16 x16
+B69E33 m16 x16
+B69E75 m16 x16
+# state of the ape, table $B6A497
+B6A572 m16 x16
+B6A57C m16 x16
+B6A60D m16 x16
+B6A66F m16 x16
+B6A6CE m16 x16
+B6A6F6 m16 x16
+# routine (called by animations or by nobody)
+B68000 m16 x16
+B68007 m16 x16
+B68AAB m16 x16
+B68CB7 m16 x16
+B68CE1 m16 x16
+B69557 m16 x16
+B69D96 m16 x16
+B6A3CE m16 x16
+B6A3F4 m16 x16
+B6A40F m16 x16
+B6A41C m16 x16
+B6A421 m16 x16
+B6A5B0 m16 x16
+B6A6FD m16 x16
+B6A7E8 m16 x16
+B6A892 m16 x16
+B6A8E0 m16 x16
+B6AA27 m16 x16
+B6AA49 m16 x16
+B6AAAA m16 x16
+B6ABCB m16 x16
+B6AC99 m16 x16
+B6ACD8 m16 x16
+B6ACF3 m16 x16
+B6AD02 m16 x16
+B6AD8B m16 x16
+B6AD93 m16 x16
+B6BECF m16 x16
+# step set by code of bank $BA ($BA9605), run through $B6B68F: the wasp is thrown back (level 96, seed 9, 5000 frames)
+B6AF3E m16 x16

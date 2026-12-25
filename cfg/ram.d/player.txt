@@ -1,0 +1,53 @@
+# <hex address> <hex size> <name> ; meaning, unit (docs/player.md)
+0066 2 CurState ; block of state of the Kong selected last
+0068 2 NewObject ; result of create_object()
+006A 2 OtherObject
+006C 2 Mount ; object of the animal that is ridden, or 0
+006E 2 MountType ; its type: MOUNT_..., or 0; set without Mount when the Kong IS the animal
+0088 2 SteepestSlope
+008E 2 ConstantsPtr ; bank in $90
+0090 2 ConstantsBank
+0092 2 InputSet
+00AC 2 TileHere ; results of the look at the ground
+00AE 2 TileBelow
+0515 2 LevelKind ; 1 = bonus level, 3 = the last fight (probably)
+08C2 2 GameFlags ; 0002 leaving, 0040 pause, 0100 waits for Start, 2000 time is up, 4000 the second Kong is there, 8000 ?
+08C4 2 GameFlags2 ; 0001 a button action has changed the state, 0002 no changing of places
+091B 2 PaletteEffect ; bits 0300: which one the Kong has (1 frozen)
+091F 2 FreezeTime ; frozen: counts down, faster with buttons
+0933 2 FollowFlags
+0981 2 KongHeld ; copy of the pad for the button actions; they may take buttons out of it
+0983 2 KongPressed
+099D 2 TrailWrite ; the second Kong's way: 32 places, offsets 0-3E
+099F 2 TrailRead
+09A1 2 RopeWait ; frames in which no rope is taken
+0A36 2 PauseObjects ; while not 0 the objects stand still; bits: who does not
+0A38 2 PauseTime
+0A82 2 EventNumber
+0A84 2 EventObject
+0A86 2 EventArg0
+0A88 2 EventArg1
+0A8A 2 EventArg2
+0A8C 2 EventArg3
+0AB8 2 CameraFlags
+0AEA 2 PlaceLeft ; camera: where on the picture the Kong stands when it looks left, 1/256 pixel from the left edge
+0AEC 2 PlaceRight ; ... when it looks right
+0AEE 2 PushX ; half of what is added to that, signed
+0AF0 2 PlaceY ; ... from the upper edge
+0AF2 2 PushY
+0B02 2 WorldFlags
+0BA0 2 Hook ; hook that is held
+0BA2 2 NewHook
+0D60 2 SavedVX
+0D62 2 SavedVY
+0D64 2 SavedState
+0D66 2 SavedXFrac ; or a place to go to: x
+0D68 2 SavedX
+0D6A 2 SavedYFrac ; ... y
+0D6C 2 SavedY
+0D7A 2 Carried ; object in the hands; the second Kong when it sits on the shoulders
+0D7C 2 CarryDX
+0D7E 2 CarryDY
+0D80 2 CarryLayer
+16B2 26 Kong1State ; $26 bytes, docs/player.md
+16D8 26 Kong2State ; $26 bytes

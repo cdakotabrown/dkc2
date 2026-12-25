@@ -1,0 +1,349 @@
+# the Kongs, $B88000-$B8BFFF (docs/player.md)
+B88004 KongEventTable ; 45 addresses, event 1 first
+B8805E KongRunEventFar ; rtl; once per frame; may leave the level
+B8807D KongRunEvent
+B8808E SelectActiveKongFar ; rtl
+B88092 SelectActiveKong
+B880A2 SelectOtherKongFar ; rtl
+B880A6 SelectThisKong
+B880AB SelectOtherKong
+B880BC KongShowAfterLift
+B880D2 KongEventUpdraft
+B8811E KongEventFreeze
+B8815F KongEventFreezeAir
+B881B4 KongEmptyHands ; rtl
+B881BB KongPartnerOffShoulders
+B881E9 KongEventCaught
+B88228 KongEventReleased
+B88269 KongEventWon
+B8830E KongWonOnGround
+B88340 KongEventBonusWon
+B88379 KongEventBonusLost
+B883D5 KongLoseLifeMusic ; rtl
+B8841C KongEventLeave2 ; calls $BBBE01
+B88421 KongEventLeave ; broken, never asked for
+B8842B KongEventTeamUp
+B8848E KongEventOnShoulders
+B884EC KongEventPutDown
+B8851B KongNoTeamNow
+B8852B KongEventCatchThrown
+B8857E KongEventRollHit
+B885B8 KongEventHoneyWall
+B885D5 KongEventStun
+B885F5 KongEventStunThrown
+B88623 KongEventHoneyFloor
+B88646 KongHoneyFloorAnimation
+B8865B KongEventHook
+B8869E KongEventRopeUp
+B886CD KongRopePlace
+B886E0 KongRopeCamera
+B886F3 KongEventRopeAcross
+B8871B KongEventStop
+B8874D KongEventNothing
+B88755 KongEventPushedUp
+B887D2 KongEventBounce
+B88864 KongEventGoal
+B88911 KongEventTakeThrown
+B88929 KongEventStomp
+B8899C KongEventHitByBoss
+B88A27 KongThrowOff
+B88A4C KongEventThrownLost
+B88A92 KongEventLose21
+B88B15 KongEventNoAnimals
+B88C33 KongSilenceAnimal
+B88C50 KongStateIgnoresHits
+B88C65 KongRemoveAnimalExtra
+B88C9D KongEventDie
+B88CA3 KongEventHit
+B88DF7 KongHurtJump
+B88EB8 KongDropCarriedFar ; rtl
+B88EBC KongDropCarried
+B88F14 KongAnimalCry ; rtl
+B88F39 KongHitWhileRiding
+B890BC KongSinkDeadlyGround
+B890E1 KongLoseAnimal
+B89171 KongVoiceSong
+B89182 KongVoiceSoundFar ; rtl
+B89186 KongVoiceSound
+B89197 KongEventSwapWater
+B89201 KongSwapSpeeds
+B89220 KongEventSwapLand
+B89319 KongEventEnterBarrel
+B8934A KongEventBarrelFires
+B89385 KongEventCall
+B8938A KongEventCallFar ; rtl
+B8939C KongEndPaletteEffect
+B893AA KongEventMount
+B893DB KongMountUpFar ; rtl
+B893DF KongMountUp
+B8949A KongStartSquawks
+B894C2 KongEventDismount
+B8957C KongNothing957c
+B8958F KongMountTakesPlace
+B895E5 KongSwapMountPalette
+B89609 KongSwapMountPlace
+B89670 RunKong2 ; jml [$05A9]
+B8967D RunKong1 ; jml [$05A9]
+B896B5 KongStateTable ; 128 x address, flags
+B898B5 KongSwimWithGravity
+B898C2 KongSwim
+B89928 KongDrift
+B89933 KongMoveUnwatched
+B8994C KongMove
+B8994F KongMoveWithoutGravity
+B89957 KongMoveOnGround
+B89960 KongEndOfMove
+B89963 KongCheckDeathAndShow
+B89966 KongShow
+B8996E KongFinishActive ; jml [$05A9]
+B89975 KongFinishWithBody ; jml [$05A9]
+B89979 FinishKong ; jml [$05A9]
+B8997E KongFinishEither ; jml [$05A9]
+B89987 KongCurveConstant
+B899ED KongStateWalk ; jml [$05A9]
+B899FF KongStateFall ; jml [$05A9]
+B89A17 KongStateRoll ; jml [$05A9]
+B89A4A KongPressRollDown
+B89A62 KongStateRollAgain ; jml [$05A9]
+B89A64 KongState04 ; jml [$05A9]
+B89A73 KongStateDying ; jml [$05A9]
+B89A83 KongStateJump ; jml [$05A9]
+B89A86 KongStateDuck ; jml [$05A9]
+B89A92 KongStateFlyFree ; jml [$05A9]
+B89AA2 KongStateRideWalk ; jml [$05A9]
+B89AE0 KongRambiHorn
+B89B02 KongStateRideFall ; jml [$05A9]
+B89B27 KongStateRideJump ; jml [$05A9]
+B89B30 KongCeilingLevelB2
+B89B49 KongCeilingForAnimals
+B89B9C KongStateCarry ; jml [$05A9]
+B89BB4 KongAfterCarrying ; jml [$05A9]
+B89BD3 KongStateCarryFall ; jml [$05A9]
+B89BE4 KongStateCarryJump ; jml [$05A9]
+B89BE7 KongState0f ; jml [$05A9]
+B89BF6 KongStateSquawks ; jml [$05A9]
+B89C3C KongFlySquawks
+B89C4C KongMoveSquawks
+B89C61 KongSquawksCeiling
+B89C70 KongSquawksKeepsOff
+B89CCD KongHitByDeadlyGround
+B89CED KongSlowWings
+B89D07 KongFastWings
+B89D1A KongStateBalloonLift ; jml [$05A9]
+B89D54 KongLiftTop
+B89D69 KongStateBarrelShot ; jml [$05A9]
+B89E38 KongKeepPartnerOnShoulders
+B89E44 KongBarrelCurve
+B89E57 KongMoveShot
+B89E64 KongStateAbsent ; jml [$05A9]
+B89E6B KongStateSlopeFall ; jml [$05A9]
+B89E7A KongStateStompBounce ; jml [$05A9]
+B89E98 KongStateBounce ; jml [$05A9]
+B89EB9 KongStateTeamWalk ; jml [$05A9]
+B89ECE KongStateOnShoulders ; jml [$05A9]
+B89ED8 KongStateRollHit ; jml [$05A9]
+B89EDB KongStateTeamFall ; jml [$05A9]
+B89EF3 KongStateTeamJump ; jml [$05A9]
+B89EF6 KongStateTeamBounce ; jml [$05A9]
+B89F09 KongStateWalkIn ; jml [$05A9]
+B89F30 KongWalkToPlace
+B89F4F KongPlaceReached
+B89FD4 KongStateWalkIn2 ; jml [$05A9]
+B89FEA KongStateThrown ; jml [$05A9]
+B8A049 KongThrownStaysInPicture
+B8A06B KongThrownBelowPicture
+B8A07C KongState20 ; jml [$05A9]
+B8A085 KongStateThrownLanded ; jml [$05A9]
+B8A0D5 KongActiveOneIsHere
+B8A101 KongThrownComesBack
+B8A131 KongClimbToShoulders
+B8A14E KongComeUpShoulders
+B8A164 KongStateFollow ; jml [$05A9]
+B8A174 KongStateTeamThrow ; jml [$05A9]
+B8A186 KongTouchGroundHere
+B8A19E KongStateHurt ; jml [$05A9]
+B8A1B0 KongStateHurtRun ; jml [$05A9]
+B8A203 KongCountWhenStuck
+B8A21F KongStateTakeoverWait ; jml [$05A9]
+B8A23E KongStateTakeover ; jml [$05A9]
+B8A312 KongStateRunAway ; jml [$05A9]
+B8A32D KongStateCatchUp ; jml [$05A9]
+B8A352 KongStateFollowSidestep ; jml [$05A9]
+B8A3B3 KongStateThrownSteer ; jml [$05A9]
+B8A4B1 KongNearTheActiveOne
+B8A4DC KongStateThrowerWaits ; jml [$05A9]
+B8A4F1 KongState2d ; jml [$05A9]
+B8A4F4 KongState2e ; jml [$05A9]
+B8A55B KongStateHeldBy ; jml [$05A9]
+B8A56C KongStateFlyToOther ; jml [$05A9]
+B8A57C KongStartFlyingToOther ; rtl
+B8A592 KongFlyToOther
+B8A5F0 KongFaster
+B8A5FE KongStepToPlace
+B8A62D KongStateStickToActive ; jml [$05A9]
+B8A63F KongState32 ; jml [$05A9]
+B8A66E KongStateWalkOut ; jml [$05A9]
+B8A691 KongStartLeavingFar ; rtl
+B8A699 KongStartLeaving
+B8A6A9 KongGoDark
+B8A6B7 KongStateLeaving ; jml [$05A9]
+B8A6BD KongStateRopeUp ; jml [$05A9]
+B8A719 KongRopeCameraSide
+B8A733 KongStateRopeTurn ; jml [$05A9]
+B8A746 KongStateRope2 ; jml [$05A9]
+B8A7C3 KongJumpOffRope
+B8A7E1 KongDropOffRope
+B8A7F4 KongStepBack16
+B8A807 KongStateRopeAcross ; jml [$05A9]
+B8A860 KongStateRopeDrop ; jml [$05A9]
+B8A86C KongStateGotOff ; jml [$05A9]
+B8A88C KongStateShakeAndLeave ; jml [$05A9]
+B8A8A8 KongState3c ; jml [$05A9]
+B8A8CC KongStateSwim ; jml [$05A9]
+B8A8DA KongStateTagArc ; jml [$05A9]
+B8A96F KongDivideBy32
+B8A984 KongSetState2
+B8A98A KongFreePartnerFar ; rtl
+B8A98E KongFreePartner
+B8AA00 KongStartTagArc
+B8AA3E KongState3f ; jml [$05A9]
+B8AA50 KongStateClimbShoulders ; jml [$05A9]
+B8AA77 KongStateHoneyWall ; jml [$05A9]
+B8AA8C KongHoneyCamera
+B8AAA2 KongStateHoneyJump ; jml [$05A9]
+B8AAD5 KongStateHoneyFloor ; jml [$05A9]
+B8AAE5 KongStateSquawksLand ; jml [$05A9]
+B8AB11 KongStateHook ; jml [$05A9]
+B8AB78 KongStateToTarget ; jml [$05A9]
+B8ABE6 KongStateCheer ; jml [$05A9]
+B8ABF6 KongState48 ; jml [$05A9]
+B8AC06 KongStateSwapLand1 ; jml [$05A9]
+B8AC19 KongStateSwapLand2 ; jml [$05A9]
+B8AC28 KongStateSwapJump1 ; jml [$05A9]
+B8AC69 KongStateSwapDone1 ; jml [$05A9]
+B8ACC1 KongStateSwapJump2 ; jml [$05A9]
+B8AD02 KongStateSwapDone2 ; jml [$05A9]
+B8AD0F KongStateRideThrown ; jml [$05A9]
+B8AD2A KongStateEnguarde ; jml [$05A9]
+B8AD92 KongStateEnguarde2 ; jml [$05A9]
+B8ADAF KongStateEnguardeDash ; jml [$05A9]
+B8ADE8 KongEnguardeSword
+B8ADF0 KongStateRideAct ; jml [$05A9]
+B8AE11 KongStateStopped ; jml [$05A9]
+B8AE18 KongStatePushedUp ; jml [$05A9]
+B8AE51 KongStateRideActAir ; jml [$05A9]
+B8AE63 KongStateShotFall ; jml [$05A9]
+B8AE83 KongStateHitFall ; jml [$05A9]
+B8AEA4 KongStateStunned ; jml [$05A9]
+B8AEB0 KongStateCaught ; jml [$05A9]
+B8AEC0 KongState70 ; jml [$05A9]
+B8AEE9 KongStateFrozenAir ; jml [$05A9]
+B8AF63 KongFreezeShake
+B8AF85 KongStruggle
+B8AFBC KongStateCheerCome ; jml [$05A9]
+B8AFE2 KongStateCheerRun ; jml [$05A9]
+B8B008 KongStateRideJump60 ; jml [$05A9]
+B8B022 KongStateRattlyCharge ; jml [$05A9]
+B8B031 KongStateLaunch62 ; jml [$05A9]
+B8B051 KongStateFrozen ; jml [$05A9]
+B8B08F KongStateWonFall ; jml [$05A9]
+B8B0B1 KongStateWonWalk ; jml [$05A9]
+B8B0E6 KongStateWonDone ; jml [$05A9]
+B8B0EC KongStateReleased ; jml [$05A9]
+B8B101 KongStateReleasedBounce ; jml [$05A9]
+B8B107 KongKeepBesideCarrier
+B8B137 KongStateUpdraft ; jml [$05A9]
+B8B178 KongStateLose6a ; jml [$05A9]
+B8B187 KongStateLose6b ; jml [$05A9]
+B8B199 KongStateEnguardeBeached ; jml [$05A9]
+B8B1CE KongStateRopeDropWait ; jml [$05A9]
+B8B1E5 KongStateRopeJump ; jml [$05A9]
+B8B211 KongStateWaitStart ; jml [$05A9]
+B8B219 KongBlinkWhileWaiting ; jml [$05A9]
+B8B25B KongState71 ; jml [$05A9]
+B8B262 KongStateThrownOff ; jml [$05A9]
+B8B27B KongState73 ; jml [$05A9]
+B8B282 KongState74 ; jml [$05A9]
+B8B28D KongState75 ; jml [$05A9]
+B8B2A1 KongStatePutDown ; jml [$05A9]
+B8B2FE KongStateSwapWater1 ; jml [$05A9]
+B8B307 KongStateSwapWater2 ; jml [$05A9]
+B8B310 KongSwapInWater
+B8B378 KongState79 ; jml [$05A9]
+B8B388 KongStateHoneyFloorCarry ; jml [$05A9]
+B8B398 KongStateFinaleFall ; jml [$05A9]
+B8B3EC KongGivePrizeFar ; rtl
+B8B3F0 KongGivePrize
+B8B467 KongState7c ; jml [$05A9]
+B8B488 KongStateCaughtWaitStart ; jml [$05A9]
+B8B4A4 KongStatePutDownWait ; jml [$05A9]
+B8B4AE KongStateWaitStartCaught ; jml [$05A9]
+B8B4CF KongHookSize
+B8B4F7 KongPastHook
+B8B516 KongNoteCameraGround
+B8B530 KongHoldAnimation
+B8B53A KongDieBelowPicture
+B8B5C3 KongCheckPlaces
+B8B5DA KongCheckWater
+B8B615 KongHurtByWater
+B8B644 KongNewHook
+B8B65A KongOnHoneyFloor
+B8B671 KongAtHoneyWall
+B8B6A3 KongWaterZoneFar ; rtl
+B8B6A7 KongWaterZone
+B8B6C7 KongSetSwimGravity
+B8B6DC KongStartSwimmingFar ; rtl
+B8B6E0 KongStartSwimming
+B8B714 KongLookForRope
+B8B793 KongHandsFull
+B8B7A0 KongFindRopeEnd
+B8B7C9 KongApproachTrailX
+B8B7F0 KongKeepCarriedFar ; rtl
+B8B7F4 KongKeepCarried
+B8B831 KongGoAbsentCurrent
+B8B833 KongGoAbsent
+B8B83F KongGoAbsentFar ; rtl
+B8B843 KongFlyToSavedPlace
+B8B863 KongHomingSpeed
+B8B8AB KongRollOverEdge
+B8B8DA KongWalkOffEdge
+B8B95B KongFallOff
+B8B960 KongStartFalling
+B8B9B4 KongFallOffFar ; rtl
+B8B9B8 KongStartFallingFar ; rtl
+B8B9C7 KongReadPad
+B8BAA8 KongRememberRunButton
+B8BACF KongActionUp
+B8BAD6 KongActionDown
+B8BADD KongActionLeft
+B8BAE4 KongActionRight
+B8BAEB KongActionA
+B8BAF2 KongActionB
+B8BAF9 KongActionX
+B8BB00 KongActionY
+B8BB07 KongActionL
+B8BB0E KongActionR
+B8BB15 KongActionStart
+B8BB1C KongActionSelect
+B8BB23 KongActionNoLeftRight
+B8BB2A KongActionNoUpDown
+B8BB31 KongActionNoB
+B8BB38 KongActionNoY
+B8BB3F PadActionsUp ; 39 addresses, index = InputSet
+B8BB8D PadActionsDown ; 39 addresses, index = InputSet
+B8BBDB PadActionsLeft ; 39 addresses, index = InputSet
+B8BC29 PadActionsRight ; 39 addresses, index = InputSet
+B8BC77 PadActionsA ; 39 addresses, index = InputSet
+B8BCC5 PadActionsB ; 39 addresses, index = InputSet
+B8BD13 PadActionsX ; 39 addresses, index = InputSet
+B8BD61 PadActionsY ; 39 addresses, index = InputSet
+B8BDAF PadActionsL ; 39 addresses, index = InputSet
+B8BDFD PadActionsR ; 39 addresses, index = InputSet
+B8BE4B PadActionsStart ; 39 addresses, index = InputSet
+B8BE99 PadActionsSelect ; 39 addresses, index = InputSet
+B8BEE7 PadActionsNoLeftRight ; 39 addresses, index = InputSet
+B8BF35 PadActionsNoUpDown ; 39 addresses, index = InputSet
+B8BF83 PadActionsNoB ; 39 addresses, index = InputSet
+B8BFD1 PadActionsNoY ; 39 addresses, index = InputSet
+FF0040 DiddyConstants ; speeds of Kong 1, docs/player.md
+FF012A DixieConstants ; speeds of Kong 2

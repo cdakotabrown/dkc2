@@ -1,0 +1,149 @@
+# <CPU address> <UniqueName> ; comment (docs/scene.md)
+80B6C1 UploadPrograms ; 34 words, index $94
+80B705 UploadUnused0
+80B720 UploadUnused5
+80B731 UploadCommon
+80B746 UploadForest
+80B779 UploadHold
+80B79C NextLineOfHive
+80B7A6 UploadHoney
+80B83D SetDriftingWave
+80B86E SetCaveWave
+80B89C SetRipples
+80B95F UploadUnused4
+80B977 UploadDeck
+80B9C6 UploadLavaCave
+80B9FF UploadLavaLight
+80BA44 UploadLavaGlow
+80BA91 LavaGlowColors ; 16 colours: a ring of 8 twice
+80BAB1 SetLavaTables
+80BB77 UploadMastsInRain
+80BBD5 UploadFair
+80BC3D UploadCabin
+80BC6D UploadUnused11
+80BC85 UploadMine
+80BCC8 GlintPlaces ; 32 pairs of bytes x, y
+80BD08 UploadGlints
+80BDAA UploadMastsInClouds
+80BE9C UploadForestWithLight
+80BED2 UploadForestWithMist
+80BF08 UploadSwamp
+80BF82 UploadBrambles
+80BFDE UploadDarkHold
+80C05A UploadLavaWithSteam
+80C074 UploadSwordHall
+80C17A ColorPartAtLeast0
+80C180 UploadCastle
+80C1A9 UploadAcidTilesAndColors
+80C25F AcidTiles ; 6 addresses
+80C26B UploadLibrary
+80C321 UploadGhostTiles
+80C38C LibraryTiles ; addresses; from $80C446 on the pages, 16
+80C466 UploadMastsInWater
+80C4A5 UploadHotHold
+80C57E ColorPartAtLeast0B
+80C584 UploadLastRoom
+80C5DE UploadDeckAtSunset
+80C65B UploadFreezingCave
+80C750 UploadJungle
+80C7C6 UploadIceCave
+80C821 UploadCastleWithAcid
+80C847 UploadWavingBrambles
+80C8AA UploadMineWithMist
+80C8FF UploadShimmeringForest
+80C963 MistMineTiles ; addresses
+80C973 UploadWindWave
+80CA1B SetFloorTables
+80CA7E SetIceWave
+80CADD NextInRingOf8
+80CAE5 SwordFireTiles ; 8 addresses
+80CAF5 NextInRingOf8B
+80CAFD UploadSteamColumns
+80CBB1 SendSteamColumn
+80CC36 UploadMistTilesAndWave
+80CCE8 MistTiles ; addresses
+80CCF8 UploadHoneyTiles
+80CD5E HoneyDripTiles ; 8 addresses, then 32 for the flow at $80CD6E
+80CDAE UploadLavaTiles
+80CE97 LavaTiles ; 15 addresses each at CE97, CEB5, CED3; then rain and sea
+80CEF1 RainSplashTiles ; 8 addresses
+80CF01 RainTiles ; 8 addresses
+80CF11 SeaTiles ; 8 addresses
+80CF21 UploadWaterTiles
+80CF58 UploadRain
+80CFDC UploadLightBeams
+80D0B8 BeamHeights ; height of the light for each screen
+80D3ED SteamTiles ; 9 long addresses in steps of 4
+80D411 FramePrograms ; 32 words, index $96
+80D451 FrameUnused5 ; frame program 5
+80D45A FrameIdle ; frame program 0
+80D45D FramePaused ; takes back the count of $2A, ends the frame
+80D462 FrameForest ; frame program 1
+80D486 FrameHoldWithWater ; frame program 2
+80D4B7 SplashOfActiveKong
+80D4FA MoveWater
+80D557 FrameHoney ; frame program 3
+80D58C FrameUnused4 ; frame program 4
+80D595 FrameDeck ; frame program 6
+80D5C3 FrameLava ; frame program 7
+80D5E7 FrameMastsAbove ; frame program 8
+80D61B FrameFair ; frame program 9
+80D642 FrameCabin ; frame program 10
+80D665 FrameUnused11 ; frame program 11
+80D66E FrameMine ; frame program 12
+80D695 SetGlintColors
+80D77A Fifth
+80D784 FrameBeamForest ; frame program 13
+80D7AB FrameMistForest ; frame program 14
+80D7D2 WindPushRight ; 5 speeds
+80D7DC WindPushLeft ; 5 speeds
+80D7E6 PushByWind
+80D830 FrameSwamp ; frame program 15
+80D854 FrameBrambles ; frame program 16
+80D886 FrameDarkHold ; frame program 17
+80D8B7 FrameHotAir ; frame program 18
+80D8DE FrameSwordHall ; frame program 19
+80D902 FrameCastle ; frame program 20
+80D941 MoveRisingFloor
+80D9FB MoveFloor
+80DA21 FrameLibrary ; frame program 21
+80DA45 FrameMastsInWater ; frame program 22
+80DA76 FrameLastRoom ; frame program 23
+80DA9A FrameSunset ; frame program 24
+80DACB FrameFreezingCave ; frame program 25
+80DB12 FrameJungle ; frame program 26
+80DB36 FrameIceCave ; frame program 27
+80DB6B FrameAcid ; frame program 28
+80DB99 FrameWindyBrambles ; frame program 29
+80DBCE FrameMistMine ; frame program 30
+80DBF2 SetHeatWave
+80DD28 NextInRingOf16
+80DD32 NextInRingOf32
+80DD3C FrameShimmer ; frame program 31
+80DD63 UpdateSunsetFar
+80DD67 UpdateSunset
+80DE01 PlaceSteamColumns
+80DF34 LampPlaces ; x, y for each picture of the fish
+80DF94 SetLantern
+80E175 LanternEdges ; x for each line, 4 tables
+80E472 StartFireworks
+80E512 FireworkPlaces ; 16 bytes: x on the screen
+80E522 FarLayerStart
+80E52B FarLayerPosition
+80E580 SetSeaLines
+80E63D SetWaterLinesOnly
+80E646 SetWater
+80E64E SetWaterSurface
+80EBB2 WritePlane
+80ECE5 SetWaterLines
+80F157 SetLightBeams
+80F244 BeamMiddles ; 4 words for each of 4 screens
+80F264 SetBeamColors
+80F2C7 SetBeamColor
+80F300 BeamColors ; 16 colours
+80F320 UploadNextPaletteFar ; called by bank B4
+80F324 UploadNextPalette ; C = 1: nothing was waiting
+80F35B StartSprites
+B3D691 SteamLists ; x of all columns, sorted; 0 before, negative after a list
+B3F4D8 SineTable ; 256 words: -255 sin
+80C31D UploadGhostTilesFar ; C: scene_tiles.c

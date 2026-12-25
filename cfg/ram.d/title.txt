@@ -1,0 +1,10 @@
+# <hex address> <hex size> <name> ; meaning, unit (docs/title.md)
+060B 2 Codes ; typed in: 1 no barrels, both Kongs at a level's start; 2 a new game has 50 lives
+0613 2 FileMenuFlags ; 1 to save, 2 erase, 4 erased, 8 copy, 10 source known, 20 copied, 40 draw, 80 language, 100 stereo
+0615 2 CopySource ; file 0-2
+090F 2 LogosSeen ; FFFF: a button ends the logos
+098D 2 StarGroup ; Nintendo's star: which quarter of the logo, -40, -20, 0, 20
+098F 2 StarX ; BG3HOFS
+0991 2 StarY ; BG3VOFS
+0993 2 StarTime ; frames of this star
+099B 2 TitleLeft ; not 0: a button was pressed, on to the saved games; 0: a demonstration

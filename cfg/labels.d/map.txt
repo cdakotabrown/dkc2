@@ -1,0 +1,112 @@
+# <CPU address> <UniqueName> ; comment (docs/map.md)
+# the ground
+B5C2DB GroundWithFloor ; layout 20: the rising floor is ground, too
+B5C384 GroundLastFight ; layout 13
+B5C397 GroundCabin ; layout 16: one height everywhere
+B5C39F GroundWithIce ; layout 14: the frozen water, too
+B5C3D5 GroundAtX ; X = object, A = x -> A = $6300 - y of the ground, negative = none; GroundKind
+B5C3E1 GroundHere ; X = object
+B5C3E3 GroundAtY ; X = object, A = y
+B5C3E7 GroundAt ; A = x, $34 = y, X = object
+B5C3F4 GroundBossWay ; level 13, set at $BB9352
+B5C414 Ground32Wide ; a map with 32 blocks in a row
+B5C510 Ground16Wide
+B5C60B Ground80Wide
+B5C70C Ground96Wide
+B5C80D GroundInColumnsDeep ; the Kongs fall through GROUND_DEEP
+B5C82C GroundInColumns ; a map that lies column by column
+B5C94D BlockHeight ; Y = offset of the block in the map -> A = height in it, negative = nothing there
+B5C9B5 ShapeSteepness ; a word for each shape
+B5CA55 ShapeHeight ; X = shape * 2
+B5CA58 ShapeRoutines ; 80
+B5CDBE TwoThirds
+# the world maps
+B5CDDE AnimateKongs
+B5CDEF AnimateKong ; X = object
+B5CDFD OpenMap ; A = MapNumber
+B5CE1C MapScreens ; one for each map: graphics, then the first frame
+B5CEEB ForgetObjects
+B5CEF0 StartWorldMap ; never returns
+B5CF63 StartIsland ; never returns
+B5CFF6 StartMapFrames ; A = frame routine
+B5D011 IslandHdma ; copied to $7E8012
+B5D13B IslandFrame ; waits, never returns
+B5D23F StartWalking
+B5D2CA LeaveForMap ; the island or a world
+B5D31C WorldTiles ; addresses in bank $FA: 8 pictures that move, then 4 for the lost world
+B5D334 WorldFrame ; waits, never returns
+B5D44A LeaveForOtherPlayer ; contest: the other one's turn
+B5D47A LeaveForLevel
+B5D48E DrawMapSprites
+B5D4A7 FallFrame ; K. Rool falls from his ship; waits, never returns
+B5D580 SetUpIsland
+B5D96E MakeKongsOnMap
+B5D9BE MakeDixieOnMap ; -> X
+B5D9CE MakeDiddyOnMap ; -> X
+B5D9DE QuarterSine
+B5DA1E MapSine ; A = angle, 256 = a circle -> 255 * sine
+B5DA3D MoveIsland
+B5DCBB MoveShipAndRool
+B5DF4F ColourIsland
+B5E054 SendGlowingColour
+B5E085 Glow
+B5E0A1 LoadMapScreen ; 6 bytes behind the jsr: level graphics, tiles, registers, palette, upload and frame program
+# the camera
+B5E0E2 SetUpCamera ; zones and start
+B5E389 ZoneFormats ; 9 of 8 bytes: right, bottom, mask, shift
+B5E3DB LinkZoneRight
+B5E411 LinkZoneDown
+B5E43E CameraNormal ; the numbers of the level's camera set
+B5E4AA StartCamera
+B5E50D UpdateCamera
+B5E560 LookAtObject
+B5E5AE AimXRoutines ; normal, sways, looks at the object
+B5E5B4 AimYRoutines
+B5E5BA AimX
+B5E5FA AimXSwaying
+B5E620 SwayX ; 32 words
+B5E660 AimY
+B5E749 AimYSwaying
+B5E779 SwayY ; 32 words
+B5E7B9 AimYAtObject
+B5E7C5 LimitTarget ; which zones the picture may show, and the target inside them
+B5E922 LooksLeft ; does the picture reach into the zone to the left?
+B5E95B LooksRight
+B5E98C LooksUp
+B5E9BE LooksDown
+B5E9F8 KeepInside
+B5EA3C RoomInSlopingZone
+B5EBE4 PartOfWay ; way * now / length
+B5EC63 NextZone ; the object has left its zone
+B5ED1E SecondZoneRight
+B5ED3A FindZone
+B5ED70 MoveCamera ; and the checksum over $8083C0-$8085E0
+B5EE79 HalveShaking
+B5EEBF CameraSpeed
+B5EF97 EaseByPlace
+B5F0CD ShakeSideways ; A = strength, N as after loading it
+B5F0ED ShakeUpDown
+# bananas
+B5F0FD UpdateBananas ; each frame of a level
+B5F109 PlaceBananas ; a level begins
+B5F38B BananaBitWords ; [n] = 1 << (n - 1)
+B5F3AD BananaFormats ; 9 of 6 bytes: mask of x, of y, routine that shifts y
+B5F3E9 FindFirstGroup
+B5F4C4 DrawAllBananas
+B5F540 DrawBananaGroups
+B5F5E1 DrawBananaGroup
+B5F75D FindTakers
+B5F79A TakeBananas
+B5F7BE TakeFromGroup
+B5F8A4 TakeBanana
+B5F94C BananaFromObject ; X = shift: x low byte, y high byte; object in $64
+B5F9F5 DrawFlyingBananas
+B5FAA2 RowsBelowTop ; masks
+B5FAC4 RowsAboveBottom
+B5FAE4 RowsTo
+B5FB04 RowsFrom
+B5FB26 ColumnTile
+B5FB66 ColumnX
+B5FBA8 WithoutFirstBit
+B5FCA8 RowOfBit
+B5FDA8 RowOfBitLow

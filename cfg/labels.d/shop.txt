@@ -1,0 +1,216 @@
+# <CPU address> <UniqueName> ; comment (docs/shop.md)
+B48000 NewGame
+B480B2 ClearBits
+B480CD ReportToMap ; what the level changed; with the last level won it jumps to the end ($B4B208)
+B48368 MapFrame
+B489ED EnterMap
+B48B15 OpenTalk ; sets a talk screen up, ends with jml $808C84
+B48C6B PutKongAtTarget
+B48C76 MakeCoinSign
+B48C9D SetUpTalk
+B48D69 KongsComeIn
+B48D8E MakeTalkObjects
+B48DB5 PutKongsAtEntrance
+B48DFA CrankyAfterIsland ; the island has sunk
+B48E6C StoryFrame ; texts without a menu, then ($067F)
+B48FF4 NextStoryText
+B49043 RanksAfterEnding
+B49080 DrawStoryText
+B490D9 UnusedStory ; set up nowhere
+B49122 AfterUnusedStory
+B49126 CrankyAfterLastLevel
+B49188 RanksAfterLastLevel
+B491C5 SaveAfterLastLevel
+B491D7 FadeInFrame
+B49266 DrawNextTalk
+B4935E TalkFrame
+B49541 MarkLinesOfSwanky
+B49579 MarkLinesOfCranky
+B495A8 MarkLinesOfFunky
+B495D3 MarkLinesOfCollege
+B49620 MarkPaidLines
+B49647 PaidWords ; record: length - 1, address, twice
+B49665 SavingPrices ; 7 addresses of records, price at +3
+B496BB ShowSavingPrice
+B496C8 ReplaceWords
+B49704 WriteWonLine
+B49726 WriteWords
+B4974F DrawMenu
+B497F5 WonLine
+B49835 WonLineFrench
+B49875 OfWorld
+B49886 MenuComesFrame
+B4990F TextGoesFrame
+B4996E MovePicture
+B49978 MenuFrame
+B49AFC DrawRandomLowerText
+B49B47 PutArrowOnFirstLine
+B49B55 PutArrowOnFirstAnswer
+B49B63 LeaveTalkFrame
+B49BDC ClearNewWaysFar
+B49BE0 DrawRandomText
+B49C2A PutKongsOnPlace
+B49C4D DrawArrow
+B49DE0 PaidTests
+B49DEA PaidToCranky
+B49DFE PaidToSwanky
+B49E12 PaidToKlubba
+B49E14 PaidToFunky
+B49E26 PaidToCollege
+B49E3A LineBit
+B49ED7 StepFrame ; calls ($079C)
+B49EF1 SendSprites
+B49F1D DoLineFrame
+B49F61 StartWayToLostWorld
+B49FFD KlubbaBit
+B4A00D WayStep1
+B4A02D WayStep2
+B4A051 ButtonLeaves
+B4A06E JumpOntoKlubbasWay
+B4A088 WayStep3
+B4A0A8 AnswerOfCranky
+B4A0B5 AnswerOfCollege
+B4A0FD TextLeavesScreen
+B4A11F TextGoesOnScreen
+B4A135 AnswerStep
+B4A1D4 MyCoins
+B4A1E6 LastWord
+B4A26F StartSaving
+B4A288 GoToFileMenu
+B4A2A4 BackFromSavingStep
+B4A2BC StartFlight
+B4A303 WalkToBarrel
+B4A313 FlightStep1
+B4A333 FlightStep2
+B4A357 JumpIntoBarrel
+B4A371 FlightStep3
+B4A391 StartQuiz
+B4A3EE QuestionStep
+B4A483 AnswersComeStep
+B4A4D9 ChooseAnswerStep ; pops its caller
+B4A5E7 JudgeStep
+B4A673 JudgedStep
+B4A793 PrizePlaces ; 3 * x, y
+B4A79F MakePrize
+B4A7D8 ButtonEndsText
+B4A7E7 SendLowerText
+B4A815 DrawTalkFrame
+B4A830 WalkPastKlubba
+B4A840 GoodbyeLeftSlowly
+B4A87F GoodbyeStep
+B4A97C WalkOutLeftSlowly
+B4A98C GoodbyeRight
+B4A9CB WalkOutRight
+B4A9DB GoodbyeLeft
+B4AA1A WalkOutLeft
+B4AA2A KlubbaRefuses
+B4AA69 WalkBackFromKlubba
+B4AA79 RefusedStep
+B4AB6E TooDearFrame
+B4AC65 DrawLetter
+B4AC84 Letter
+B4AD3B LetterFrench
+B4ADEB DrawTalk
+B4ADF6 DrawMenuText
+B4AE01 DrawOwnText
+B4AE08 DrawText
+B4AE58 BeatNextRank
+B4AE85 DrawTalkSprites
+B4AEAF ClearTalkState
+B4AEC3 ClearLineTable
+B4AED3 ClearNewWays
+B4AEE3 LookForEndOfLine
+B4AFAD ShowIslandFirst
+B4AFC3 FollowKongs
+B4B025 StartLineFar
+B4B029 StartLine
+B4B0CF PackProgress
+B4B18F UnpackRoads
+B4B208 OpenNewWays
+B4B3AB DoNotWalk
+B4B3B8 OpenPlace
+B4B3CD ClearMap
+B4B42D ForgetRoad
+B4B43D CodeOpenAll ; not in the list of codes
+B4B48D CodeLivesAndCoins ; not in the list of codes
+B4B4B3 CodeBackToIsland
+B4B4D3 UnpackPlaces
+B4B571 LeftBits
+B4B62D HighBitsAt
+B4B64F DrawPlace
+B4B6F9 DrawArrows
+B4B7CA BlinkLamps
+B4B816 LampColors
+B4B82A StillPicture
+B4B82B FloatInTheAir
+B4B8C6 MakeNameOfPlace
+B4B8E0 MakeName
+B4BB03 CountRoomsOfWorlds
+B4BB40 AllCoinsOfWorld
+B4BB62 DrawPrice
+B4BC51 DrawHeroCoins
+B4BD57 SplitDigits
+B4BD7C Divide
+B4BD8D StartTextChange
+B4BD95 StartLowerTextChange
+B4BDA5 SetTextTables
+B4BDD6 CopyLineTable
+B4BDE7 TextComes
+B4BE0B TextGoes
+B4BE2F ResetScroll
+B4BE60 JumpToStoryFrame
+B4BE96 ShowNewRank
+B4BEB4 ShowRanks
+B4BED1 RankHeads ; 4 * x, y, picture, coins
+B4BEEF OpenRanks
+B4C0E9 PutHead
+B4C0F6 NextHead
+B4C0FD PlaceOfNumber
+B4C139 SaveAfterEnding
+B4C14E RanksToMap
+B4C175 RandomNumber
+B4C25E MapHeaders ; 15 addresses
+B4C460 FirstPlaces ; 8 places open in a new game
+B4C491 PlaceSigns ; by kind
+B4C4A3 ArrowSprites
+B4C4B3 NameLetters
+B4C4ED Menus ; by talker
+B4C4F7 MenusCranky ; by world
+B4C513 MenusCollege
+B4C521 MenusSwanky
+B4C533 FirstWords
+B4C53D TalkLists
+B4C547 TooDearLists
+B4C551 GoodbyeLists
+B4C55B QuizLines ; by world: 3 addresses of 3 questions
+B4C741 CollegeAnswers
+B4C795 CrankyAnswers
+B4C803 MenusFrench
+B4C80D MenusCrankyFrench
+B4C829 MenusCollegeFrench
+B4C837 MenusSwankyFrench
+B4C849 FirstWordsFrench
+B4C853 TalkListsFrench
+B4C85D TooDearListsFrench
+B4C867 GoodbyeListsFrench
+B4C871 QuizLinesFrench
+B4CA57 CollegeAnswersFrench
+B4CAAB CrankyAnswersFrench
+B4CB19 Prices ; by talker
+B4CB23 PricesCranky ; by world
+B4CBA3 PricesSwanky
+B4CBE5 PricesCollege
+B4CC4D LineRoutines ; by talker
+B4CC57 LineRoutinesCranky ; by world
+B4CCDF LineRoutinesCollege
+B4CD47 CoinSigns ; scripts
+B4CD51 TalkPlaces ; 5 addresses of 28 bytes
+B4CD5B TalkSongs
+B4CE29 WorldLevels ; 7 addresses of lists, 0 ends
+B4CE60 LineTable ; HDMA, BG3VOFS
+B4CF21 MapCodes ; only one code is in it
+B4CF4B PlaceTable ; 120 * kind, address
+B4E6D8 Roads ; 108 addresses
+B48360 OpenRoadAt ; C: shop_map.c open_road_at
+B4ADDF UseTextBank ; DB = F7. C: shop_text.c
+B4ADE5 UseMenuBank ; DB = BA. C: shop_text.c

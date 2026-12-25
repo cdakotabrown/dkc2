@@ -1,0 +1,35 @@
+# area anim (docs/anim.md). $0650-$07FF are used again by each fight, talk screen and map; words that area shop has named already are not here:
+# in a fight $0652 (MenuLines) = lives of the boss, $0654 (MenuLine) = its object
+0656 2 BossPart ; object: the second half of the boss (sting of the wasp), 0 = none
+06E1 2 BossSwayXTime ; frames until BossSwayX changes its sign: 30
+06E3 2 BossSwayYTime ; ... BossSwayY: 27
+06E5 2 BossSwayX ; added to the speed the wasp wants while it hunts
+06E7 2 BossSwayY
+06E9 2 WaspHuntTime ; frames
+06EB 2 BossBlinkAt ; address of the next colour of a boss that was hit
+06ED 2 BossBlinkTime
+06F3 2 GhostThrowsLeft ; of this round
+06F5 2 GhostThrowEvery ; frames
+06F7 2 GhostThrowList ; bank $BA: number of the thing, frames
+06F9 2 GhostThrowBarrel ; so many are thrown before the one that becomes a barrel
+06FB 2 GhostBarrelThing ; object: that one
+06FD 2 GhostBarrelPlaces ; bank $B6: x, y
+0701 2 GhostFromAboveTime ; frames until the next thing falls on the Kong
+0703 2 GhostFromLeftTime
+0707 2 GhostBarrel ; object
+0709 2 BossHurtTime ; frames it blinks and cannot be hit
+070D 2 WaspVolleyTime ; frames until it throws eight things
+070F 2 WaspVolleyEvery
+0711 2 BossBlinkEnd ; end of the list of colours, its beginning, frames for each
+0713 2 BossBlinkBegin
+0715 2 BossBlinkFrames
+0717 2 WaspShieldsWait ; frames until the four shields are made
+071D 2 WaspStingWait ; frames until the sting is gone
+071F 2 WaspShieldsUp ; shields count themselves here in each frame
+0755 2 WaspStingColorTime
+0757 2 WaspStingColor ; address in $BA; the beaten wasp: frames until the level is over
+0765 2 WaspTouchPause ; frames without a test for contact
+0769 2 FiveClock ; 0-4
+0674 2 FloatingLight ; object of type $184; the bubbles follow it
+0D72 2 AnimalOffsetX ; added to the place where an animation puts the ridden animal
+0D74 2 AnimalOffsetY

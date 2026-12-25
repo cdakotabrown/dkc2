@@ -1,0 +1,155 @@
+# things of the second half of bank $B3, $B3C271-$B3FFFF (docs/things.md)
+B3C271 ThingWaterLine ; type routine, ends with jml [$05A9]; C: things.c water_line
+B3C342 ThingOnlyStands ; type routine, ends with jml [$05A9]; C: things.c only_stands
+B3C345 ThingBananas ; type routine, ends with jml [$05A9]; C: things_collect.c bananas
+B3C403 ThingLifeBalloon ; type routine, ends with jml [$05A9]; C: things_collect.c life_balloon
+B3C4BA ThingLendsColors ; type routine, ends with jml [$05A9]; C: things.c lends_colors
+B3C4CE ThingSwordsman ; type routine, ends with jml [$05A9]; C: things_enemies.c swordsman
+B3C62A ThingSwordBeaten ; rts; C: things_enemies.c sword_beaten
+B3C6AB ThingSeesKongFar ; rtl; C: things.c sees_kong_far
+B3C6AF ThingSeesKongOnGround ; rts; C: things.c sees_kong_on_ground
+B3C6C0 ThingSeesKong ; rts; C: things.c sees_kong
+B3C71D ThingHookThrower ; type routine, ends with jml [$05A9]; C: things_enemies.c hook_thrower
+B3C878 ThingHookerBeaten ; rts; C: things_enemies.c hooker_beaten
+B3C8DD ThingThrownHook ; type routine, ends with jml [$05A9]; C: things_enemies.c thrown_hook
+B3C98C ThingHookHits ; rts; C: things_enemies.c hook_hits
+B3C9CB ThingDrivenOff ; rts; C: things_enemies.c driven_off
+B3CA1A ThingSpikyFish ; type routine, ends with jml [$05A9]; C: things_enemies.c spiky_fish
+B3CA85 ThingMakeSpikes ; rts; C: things_enemies.c make_spikes
+B3CB08 SpikeTable ; 8 entries of 6 bytes: dx, dy, flips and which speeds (type $208)
+B3CB38 ThingSpike ; type routine, ends with jml [$05A9]; C: things_enemies.c spike
+B3CB55 ThingRunScript ; rtl; C: things_enemies.c run_script
+B3CB8C ThingReadScript ; rts; C: things_enemies.c read_script
+B3CCA8 ThingPassedLine ; rts; C: things_enemies.c passed_line
+B3CCDC ThingCatcher ; type routine, ends with jml [$05A9]; C: things_enemies.c catcher
+B3CE79 ThingRunProgramHere ; rts; C: things_enemies.c run_program_here
+B3CE80 ThingHoldKongs ; rts; C: things_enemies.c hold_kongs
+B3CF01 CatcherKongDx ; 8 words for 8 pictures from $24C4: where the caught Kong is
+B3CF11 CatcherKongDy ; 8 words
+B3CF21 CatcherKongSide ; 8 words: attributes, bit 14 = looks to the left
+B3CF31 CatcherLayers ; 8 words: the catcher's own drawing order
+B3CF41 ThingCatcherTouched ; rts; C: things_enemies.c catcher_touched
+B3CF60 ThingCatcherCatches ; rts; C: things_enemies.c catcher_catches
+B3CF7F ThingCatcherResult ; rts; C: things_enemies.c catcher_result
+B3CFE6 ThingMayCatch ; rts; C: things_enemies.c may_catch
+B3D008 ThingGhost ; type routine, ends with jml [$05A9]; C: things_enemies.c ghost
+B3D0F1 ThingTakeInHand ; rts; C: things_enemies.c take_in_hand
+B3D184 ThingGhostBeaten ; rts; C: things_enemies.c ghost_beaten
+B3D1D9 ThingHoldOut ; rts; C: things_enemies.c hold_out
+B3D221 GhostHands ; dx, dy of the ghost's hand for 13 pictures from $2584
+B3D2EC ThingAnimateAndKeepFlags ; rtl; C: things_enemies.c animate_and_keep_flags
+B3D2F9 ThingGhostBarrel ; type routine, ends with jml [$05A9]; C: things_enemies.c ghost_barrel
+B3D3F9 ThingBarrelFlies ; rts; C: things_enemies.c barrel_flies
+B3D44A ThingFlyingTouched ; rts; C: things_enemies.c flying_touched
+B3D46C ThingPutOff ; rtl; C: things.c put_off
+B3D485 ThingMoveFromHome ; rtl; C: things.c move_from_home
+B3D4AE ThingCarryKongs ; rtl; C: things.c carry_kongs
+B3D4EB ThingStandsOn ; rts; C: things.c stands_on
+B3D57B ThingBalloon ; type routine, ends with jml [$05A9]; C: things.c balloon
+B3D5AD ThingBalloonMoves ; rtl; C: things.c balloon_moves
+B3D5E0 ThingBalloonSteers ; rts; C: things.c balloon_steers
+B3D6DD ThingHead ; type routine, ends with jml [$05A9]; C: things.c head
+B3D72B ThingHeadCarries ; rtl; C: things.c head_carries
+B3D741 ThingHeadTime ; rts; C: things.c head_time
+B3D763 ThingHeadSwitch ; type routine, ends with jml [$05A9]; C: things.c head_switch
+B3D7F8 ThingNumbersBarrel ; type routine, ends with jml [$05A9]; C: things_collect.c numbers_barrel
+B3D907 ThingBreakSharedPieces ; rts; C: things_collect.c break_shared_pieces
+B3D916 ThingLeaves ; type routine, ends with jml [$05A9]; C: things.c leaves
+B3D91D JumpByParameter ; jumps through the table behind it, A = byte offset, for types of the second table; C: things_types.c type_by_number
+B3D939 ThingSeal ; type routine, ends with jml [$05A9]; C: things_exits.c seal
+B3D9CD ThingRisingAir ; type routine, ends with jml [$05A9]; C: things_exits.c rising_air
+B3DA6C ThingRiserShows ; rts; C: things_exits.c riser_shows
+B3DA88 ThingRiserEntry ; rts; C: things_exits.c riser_entry
+B3DAC1 ThingRiserTakes ; rts; C: things_exits.c riser_takes
+B3DAD6 ThingSideWind ; type routine, ends with jml [$05A9]; C: things_exits.c side_wind
+B3DB15 ThingWindEntry ; rts; C: things_exits.c wind_entry
+B3DB48 ThingWindTakes ; rts; C: things_exits.c wind_takes
+B3DB57 ThingWindProgram ; rts; C: things_exits.c wind_program
+B3DBA9 ThingWindBlows ; rts; C: things_exits.c wind_blows
+B3DBFA ThingApproachXtarget ; rts; C: things_exits.c approach_xtarget
+B3DC21 ThingBonusClock ; type routine, ends with jml [$05A9]; C: things_exits.c bonus_clock
+B3DD6D ThingClockRuns ; rts; C: things_exits.c clock_runs
+B3DDA8 ThingClockDigits ; rts; C: things_exits.c clock_digits
+B3DE0A ThingBlinkClock ; rts; C: things_exits.c blink_clock
+B3DE26 ThingShowClock ; rts; C: things_exits.c show_clock
+B3DE2C TwoDigits ; 100 pairs of bytes: digits of 0-99
+B3DEF4 ThingRoomIsWon ; rts; C: things_exits.c room_is_won
+B3DF00 ThingLookAtTask ; rts; C: things_exits.c look_at_task
+B3DF3C ThingShowObject ; rtl; C: things_exits.c show_object
+B3DF48 ThingWayOut ; type routine, ends with jml [$05A9]; C: things_exits.c way_out
+B3E08C ThingKongIsAtExit ; rts; C: things_exits.c kong_is_at_exit
+B3E0C9 ThingGoesOut ; rts; C: things_exits.c goes_out
+B3E14B ThingNotLeaving ; rts; C: things_exits.c not_leaving
+B3E15A ThingExitInPicture ; rts; C: things_exits.c exit_in_picture
+B3E16D ThingAtExitHeightInWater ; rts; C: things_exits.c at_exit_height_in_water
+B3E172 ThingAtExitHeight ; rts; C: things_exits.c at_exit_height
+B3E191 ThingAtExit ; rts; C: things_exits.c at_exit
+B3E1A9 ThingKongOnGround ; rts; C: things_exits.c kong_on_ground
+B3E1B8 ThingPushesOut ; rts; C: things_exits.c pushes_out
+B3E1E2 ThingLeaveLevel ; rtl; C: things_exits.c leave_level
+B3E287 ThingLowerKongsFar ; rtl; C: things_exits.c lower_kongs_far
+B3E28B ThingLowerKongs ; rts; C: things_exits.c lower_kongs
+B3E2A7 ThingLower ; rts; C: things_exits.c lower
+B3E2C4 ThingWalksOut ; rts; C: things_exits.c walks_out
+B3E2D0 ThingWalkOutAnimation ; rts; C: things_exits.c walk_out_animation
+B3E2F4 ThingLeaveFight ; rtl; C: things_exits.c leave_fight
+B3E3AF ThingDrawKongFar ; rtl; C: things_exits.c draw_kong_far
+B3E3B3 ThingDrawKong ; rts; C: things_exits.c draw_kong
+B3E3E3 ThingChangeKongColorsFar ; rtl; C: things_exits.c change_kong_colors_far
+B3E3E7 ThingChangeKongColors ; rts; C: things_exits.c change_kong_colors
+B3E489 ThingColorBlinks ; rts; C: things_exits.c color_blinks
+B3E4C1 ThingStartBlinking ; rts; C: things_exits.c start_blinking
+B3E4D9 ThingHalfBarrel ; type routine, ends with jml [$05A9]; C: things_exits.c half_barrel
+B3E58C ThingLetKongsOut ; rts; C: things_exits.c let_kongs_out
+B3E5AD ThingAnimalGoesOn ; rts; C: things_exits.c animal_goes_on
+B3E5BC ThingPutKongsIn ; rts; C: things_exits.c put_kongs_in
+B3E615 ThingHideAnimal ; rts; C: things_exits.c hide_animal
+B3E634 ThingShake ; rts; C: things_exits.c shake
+B3E65C ThingBlinkingCannon ; type routine, ends with jml [$05A9]; C: things_cannon.c blinking_cannon
+B3E682 ThingCannonSign ; type routine, ends with jml [$05A9]; C: things_cannon.c cannon_sign
+B3E6C4 ThingSignBlinks ; rts; C: things_cannon.c sign_blinks
+B3E6EF ThingSignGoesAlong ; rts; C: things_cannon.c sign_goes_along
+B3E72C ThingSignShows ; rts; C: things_cannon.c sign_shows
+B3E74B ThingSignNumber ; rts; C: things_cannon.c sign_number
+B3E768 ThingCannon ; type routine, ends with jml [$05A9]; C: things_cannon.c cannon
+B3EAB6 ThingSetKongCollides ; rts; C: things_cannon.c set_kong_collides
+B3EC87 ThingSetTime ; rts; C: things_cannon.c set_time
+B3EC94 ThingFireCloud ; rts; C: things_cannon.c fire_cloud
+B3ECE7 ThingFireIsPressed ; rts; C: things_cannon.c fire_is_pressed
+B3ED2C ThingSetWayBack ; rts; C: things_cannon.c set_way_back
+B3ED3B ThingTimeIsOver ; rts; C: things_cannon.c time_is_over
+B3ED52 ThingAnimalPalettes ; 5 words: palettes of the Kong that has become an animal
+B3ED5C ThingMarkDone ; rts; C: things_exits.c mark_done
+B3ED6E ThingTurnRound ; rts; C: things_cannon.c turn_round
+B3EDD4 ThingSteer ; rts; C: things_cannon.c steer
+B3EE05 ThingMoveKongInside ; rts; C: things_cannon.c move_kong_inside
+B3EE30 ThingKeepInPicture ; rts; C: things_cannon.c keep_in_picture
+B3EE60 ThingTurnToRest ; rts; C: things_cannon.c turn_to_rest
+B3EE67 ThingTurnToAim ; rts; C: things_cannon.c turn_to_aim
+B3EEB9 ThingLooksForKongs ; rts; C: things_cannon.c looks_for_kongs
+B3EF84 ThingTakesKong ; rtl; C: things_cannon.c takes_kong
+B3F01D ThingAimCamera ; rts; C: things_cannon.c aim_camera
+B3F05F ThingHoldCamera ; rts; C: things_cannon.c hold_camera
+B3F069 ThingTakesOtherKong ; rtl; C: things_cannon.c takes_other_kong
+B3F0B8 ThingHideKongs ; rtl; C: things_cannon.c hide_kongs
+B3F0F4 ThingCameraToMiddle ; rts; C: things_cannon.c camera_to_middle
+B3F111 ThingCameraToAim ; rts; C: things_cannon.c camera_to_aim
+B3F14C ThingHoldKong ; rts; C: things_cannon.c hold_kong
+B3F15C ThingFireSpeed ; rts; C: things_cannon.c fire_speed
+B3F1C9 ThingPartOfSpeed ; rts; C: things_cannon.c part_of_speed
+B3F1EF ThingLetKongsGoFar ; rtl; C: things_cannon.c let_kongs_go_far
+B3F1F3 ThingLetKongsGo ; rts; C: things_cannon.c let_kongs_go
+B3F207 ThingSendKongsOff ; rts; C: things_cannon.c send_kongs_off
+B3F2A6 ThingShowAngle ; rts; C: things_cannon.c show_angle
+B3F2FE CannonFixedPictures ; 16 words, by the angle
+B3F31E CannonFixedFlips ; 16 words
+B3F33E ThingGoesItsWay ; rts; C: things_cannon.c goes_its_way
+B3F388 CannonWayOnlyYDead ; never called: like $B3F33E for the height only
+B3F396 ThingStepOnWay ; rts; C: things_cannon.c step_on_way
+B3F42D ThingDivideLongFar ; rtl; C: things_cannon.c divide_long_far
+B3F431 ThingMultiplyAndDivide ; rts; C: things_cannon.c multiply_and_divide
+B3F437 ThingDivideLong ; rts; C: things_cannon.c divide_long
+B3F4B8 ThingMinusSineFar ; rtl; C: things.c minus_sine_far
+B3F4BC ThingMinusCosineFar ; rtl; C: things.c minus_cosine_far
+B3F4C0 ThingMinusSine ; rts; C: things.c minus_sine
+B3F4CA ThingMinusCosine ; rts; C: things.c minus_cosine

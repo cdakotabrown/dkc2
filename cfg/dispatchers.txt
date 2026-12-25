@@ -1,0 +1,4 @@
+# routines that never return to their jsr: the table of addresses behind it is where they go on
+B3A369    ; ObjJumpByState: by the object's state
+BEB82A    ; the same for the kinds of object whose code is in bank BE
+B5E0A1    ; map: six bytes of data stand behind each `jsr` (at $B5CE61 and seven more); it returns behind them

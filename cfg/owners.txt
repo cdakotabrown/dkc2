@@ -1,0 +1,31 @@
+# who owns which source files (tools/stage.py, docs/PORT.md): <area> <pattern> ...
+lead      c/game.h c/ram.h pc/src/cpu.h pc/src/snes.h pc/src/bus.c pc/src/timing.c pc/src/native.c pc/src/native.h pc/src/run.c pc/src/early.c pc/src/early.h
+leadtest  c/game.h c/ram.h pc/src/cpu.h pc/src/snes.h pc/src/bus.c pc/src/timing.c pc/src/native.c pc/src/native.h pc/src/run.c pc/src/main.c    # lead's files with the unpublished main.c, for tests; never published under this name
+kernel    c/kernel.c c/kernel_start.c c/kernel.h
+parity    pc/src/main.c pc/src/main_wide.c pc/src/main_wide.h pc/src/apu_glue.c
+video     pc/src/ppu.c pc/src/video*.c pc/src/video*.h
+videobus  pc/src/ppu.c pc/src/video*.c pc/src/video*.h pc/src/bus.c    # to test the renderer with an unpublished bus.c; never published under this name
+frontend  pc/src/sdl_*.c pc/src/ui_*.c pc/src/ui_*.h pc/src/settings.c pc/src/settings.h pc/src/savestate.c pc/src/savestate.h pc/src/rewind.c pc/src/rewind.h pc/src/profile.c pc/src/profile.h pc/src/window.c
+assets    pc/src/assets*.c pc/src/assets*.h pc/src/sdl_main.c pc/src/ui_files.c pc/src/ui_api.h pc/src/ui_menu.c    # while phase 14 runs the last four are the asset area's, not frontend's
+objects   c/objects*.c c/object.h c/objects*.h
+objects2  c/things*.c c/things*.h
+level     c/level*.c c/level*.h c/sound*.c c/sound*.h
+map       c/map*.c c/map*.h
+player    c/player*.c c/player*.h
+player2   c/pmove*.c c/pmove*.h
+loader    c/loader*.c c/loader*.h
+scene     c/scene*.c c/scene*.h
+title     c/title*.c c/title*.h
+anim      c/anim*.c c/anim*.h
+shop      c/shop*.c c/shop*.h
+enemy     c/enemy*.c c/enemy*.h
+bank6a    c/bank6a*.c c/bank6a*.h
+bank6b    c/bank6b*.c c/bank6b*.h
+all       c/* pc/src/*
+objboth   c/objects*.c c/object.h c/objects*.h c/things*.c c/things*.h    # objects and objects2 together, for changes in objects.h
+rest1     c/kernel*.c c/kernel*.h c/scene*.c c/scene*.h c/level*.c c/level*.h c/sound*.c c/sound*.h    # third round, 2026-12-24 evening: $80 without the title, $B5
+rest2     c/objects*.c c/object.h c/objects*.h c/things*.c c/things*.h c/bank6a*.c c/bank6a*.h c/bank6b*.c c/bank6b*.h c/anim*.c c/anim*.h c/loader*.c c/loader*.h c/shop*.c c/shop*.h c/map*.c c/map*.h    # $B3 $B6 $B9 $BB $BC, and $B4 (map, shop)
+rest3     c/title*.c c/title*.h    # $80's title, credits, logos, endings, and $BA
+assets3   pc/src/assets*.c pc/src/assets*.h pc/src/sdl_main.c pc/src/ui_files.c pc/src/ui_api.h pc/src/ui_menu.c pc/src/main.c pc/src/snes.h    # lead only: step 3 of the asset files with the two files outside the area it needs
+pcsrc     pc/src/*    # lead only: the whole runtime and front end from the tree, the C as published
+leadbus   pc/src/bus.c    # lead only

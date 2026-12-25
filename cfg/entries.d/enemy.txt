@@ -1,0 +1,54 @@
+# <CPU address> m16 x16. States and steps whose tables tools/disasm.py does not find by itself: the table is not where the code before it goes on (docs/enemy.md)
+# the table at $BECBB8 (type $2EC: 3 states; steps)
+BECBBE m16 x16
+BECCCB m16 x16
+BECCF9 m16 x16
+BECBD1 m16 x16
+BECBE2 m16 x16
+BECC54 m16 x16
+BECC6D m16 x16
+BECC84 m16 x16
+BECCB1 m16 x16
+BECD09 m16 x16
+BECD1B m16 x16
+BECD39 m16 x16
+BECD58 m16 x16
+BECDBD m16 x16
+BECDDF m16 x16
+# the table at $BECDE5 (type $2FC)
+BECDEB m16 x16
+BECE07 m16 x16
+BECE4C m16 x16
+# the table at $BEE099 (type $0BC)
+BEE0A9 m16 x16
+BEE0CA m16 x16
+BEE105 m16 x16
+BEE11D m16 x16
+BEE13C m16 x16
+BEE1A6 m16 x16
+BEE206 m16 x16
+BEE231 m16 x16
+# the table at $BEEA85, $BEEA93 (types $31C, $07C)
+BEEA9B m16 x16
+BEEAAA m16 x16
+BEEAE0 m16 x16
+BEEB34 m16 x16
+BEEAB0 m16 x16
+BEEAF7 m16 x16
+# the table at $BEEB51 (type $30C)
+BEEB63 m16 x16
+BEEB6F m16 x16
+BEEB88 m16 x16
+BEEBA4 m16 x16
+BEEBC3 m16 x16
+BEEBE7 m16 x16
+BEEC05 m16 x16
+BEEC10 m16 x16
+BEEC2E m16 x16
+# behind pea/jml [$09F9], behind jsl with a branch that the listing does not follow, behind plp
+BECD71 m16 x16
+BECDAD m16 x16
+BEF645 m16 x16
+BEF657 m16 x16
+# jsr LeavePrize, rtl: nobody calls it (docs/enemy.md)
+BEE68D m16 x16

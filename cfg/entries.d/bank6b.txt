@@ -1,0 +1,37 @@
+# code that nothing in the listing leads to (docs/bank6b.md)
+# <CPU address> m16 x16
+# commands of the scripts, table $B6B69F, and their steps
+B6C071 m16 x16
+B6C082 m16 x16
+B6C4D3 m16 x16
+B6C4F1 m16 x16
+B6C504 m16 x16
+B6C50E m16 x16
+B6C51F m16 x16
+B6C52B m16 x16
+B6C603 m16 x16
+B6C64F m16 x16
+B6C657 m16 x16
+B6C68B m16 x16
+B6C6C8 m16 x16
+B6C6D2 m16 x16
+B6C6DC m16 x16
+B6C994 m16 x16
+B6C9E5 m16 x16
+B6CAD7 m16 x16
+# steps of the sword
+B6DA5F m16 x16
+B6DA93 m16 x16
+B6E3EA m16 x16
+B6E46E m16 x16
+B6E80D m16 x16
+B6E8C5 m16 x16
+# called by animations: $B9F015, $B9F01A, $B9F06A
+B6DC2B m16 x16
+B6DC3F m16 x16
+B6F904 m16 x16
+# nobody calls these
+B6D827 m16 x16
+B6D82F m16 x16
+B6D863 m16 x16
+B6EA7F m16 x16

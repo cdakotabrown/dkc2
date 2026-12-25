@@ -1,0 +1,203 @@
+# the object system and its types, $B38000-$B3BFFF (docs/objects.md)
+B38007 ObjLoop ; runs the routine of each object, first the Kongs
+B380EC ObjUpdateLoopSoundsFar ; rtl; C: objects_small.c update_loop_sounds_far
+B380F0 ObjUpdateLoopSounds ; rts; C: objects.c update_loop_sounds
+B3814F ObjSetLoopSoundFar ; rtl; C: objects.c set_loop_sound_far
+B38158 ObjSetLoopSound ; rts; C: objects.c set_loop_sound
+B3819B ObjOnlyShown ; type routine, ends with jml [$05A9]; C: objects_small.c only_shown
+B381B1 ObjOnlyShown2 ; type $0F4, type routine, ends with jml [$05A9]; C: objects_small.c only_shown_2
+B381CA ObjNoBlinkingFar ; rtl; C: objects_small.c no_blinking_far
+B381CE ObjNoBlinking ; rts; C: objects_small.c no_blinking
+B381EB ObjAnimates5 ; type routine, ends with jml [$05A9]; C: objects_small.c animates_5
+B381F2 ObjGroupWatcherTest ; type $0F8, type routine, ends with jml [$05A9]; C: objects_small.c group_watcher_test
+B38201 ObjGroupWatcher ; type $08C, type routine, ends with jml [$05A9]; C: objects_small.c group_watcher
+B38208 ObjAnimates6 ; type routine, ends with jml [$05A9]; C: objects_small.c animates_6
+B3820F ObjInvincibility ; type $0E0, type routine, ends with jml [$05A9]; C: objects_small.c invincibility
+B38268 ObjAnimatesForATime ; type $100, type routine, ends with jml [$05A9]; C: objects_small.c animates_for_a_time
+B38280 ObjRecordTrail ; rts; C: objects.c record_trail
+B38342 ObjRunDeferredCalls ; rts; C: objects.c run_deferred_calls
+B38348 ObjTypeTable ; 200 entries of 4 bytes: address in bank $B3, flags (bit 0: runs also while things are frozen)
+B388D1 ObjPriorityLine ; type $0D8, type routine, ends with jml [$05A9]; C: objects_small.c priority_line
+B388EA ObjSortAgainst ; rts; C: objects_small.c sort_against
+B3890E ObjMovesWithKong ; type $110, type routine, ends with jml [$05A9]; C: objects_small.c moves_with_kong
+B38925 ObjCountedShot ; type $108, type routine, ends with jml [$05A9]; C: objects_small.c counted_shot
+B38959 ObjRiser ; type routine, ends with jml [$05A9]; C: objects_small.c riser
+B389D9 ObjRiserMoves ; rtl; C: objects_small.c riser_moves
+B38A0A ObjDriftByOwnPull ; rts; C: objects_small.c drift_by_own_pull
+B38A2C ObjOnlyWhileCarrying ; type $1CC, type routine, ends with jml [$05A9]; C: objects_small.c only_while_carrying
+B38A38 ObjAnimalWalker ; type routine, ends with jml [$05A9]; C: objects_animals.c animal_walker
+B38AC2 ObjTurnAtWall ; rts; C: objects_animals.c turn_at_wall
+B38B08 ObjAnimalClimber ; type $194, type routine, ends with jml [$05A9]; C: objects_animals.c animal_climber
+B38B72 ObjTurnAtWall2 ; rts; C: objects_animals.c turn_at_wall_2
+B38BB4 ObjVanishIfTold ; rts; C: objects_animals.c vanish_if_told
+B38BEA ObjFallOffIfOnMovingFloor ; rts; C: objects_animals.c fall_off_if_on_moving_floor
+B38C06 ObjAnimalFlier ; type $198, type routine, ends with jml [$05A9]; C: objects_animals.c animal_flier
+B38CAB ObjTakeOtherKongAlong ; rts; C: objects_animals.c take_other_kong_along
+B38CC5 ObjStayUnderKong ; rts; C: objects_animals.c stay_under_kong
+B38CF8 ObjAnimalFall ; rts; C: objects_animals.c animal_fall
+B38D10 ObjKongStateFlags ; rts; C: objects.c kong_state_flags
+B38D1D ObjMountIfTouched ; rts; C: objects_animals.c mount_if_touched
+B38DA6 ObjAnimalSwimmer ; type routine, ends with jml [$05A9]; C: objects_animals.c animal_swimmer
+B38E81 ObjAwayTooLong ; rts; C: objects_animals.c away_too_long
+B38E9A ObjStayInWater ; rts; C: objects_animals.c stay_in_water
+B38EAD ObjCompanion ; type routine, ends with jml [$05A9]; C: objects_animals.c companion
+B38F16 ObjCompanionAnimationSpeed ; rts; C: objects_animals.c companion_animation_speed
+B38F40 ObjCompanionSteer ; rts; C: objects_animals.c companion_steer
+B38F62 ObjCompanionX ; rts; C: objects_animals.c companion_x
+B38F91 ObjCompanionY ; rts; C: objects_animals.c companion_y
+B38FC0 ObjAnimalIcon ; type routine, ends with jml [$05A9]; C: objects_animals.c animal_icon
+B390B4 ObjGlide ; rts; C: objects_animals.c glide
+B390D7 ObjSixteenth ; rts; C: objects_animals.c sixteenth
+B390E5 ObjSixteenthUp ; rts; C: objects_animals.c sixteenth_up
+B390FE ObjNegateStep ; rts; C: objects_animals.c negate_step
+B39118 ObjShowAnimalIcon ; rtl; C: objects_animals.c show_animal_icon
+B39164 ObjType114Dead ; uses Y as it was left; nothing makes this type; C: objects_small.c follows_kong
+B3919D ObjArc ; type routine, ends with jml [$05A9]; C: objects_small.c arc
+B391CE ObjBob ; type $250, type routine, ends with jml [$05A9]; C: objects_small.c bob
+B391F5 ObjMovesAndAnimates ; type routine, ends with jml [$05A9]; C: objects_small.c moves_and_animates
+B39200 ObjStrewer ; type routine, ends with jml [$05A9]; C: objects_small.c strewer
+B39289 ObjCarriedOffsets ; 8 pairs dx, dy (probably)
+B392AA ObjGauge ; type $12C, type routine, ends with jml [$05A9]; C: objects_small.c gauge
+B392DE ObjAnimates ; type routine, ends with jml [$05A9]; C: objects_small.c animates
+B392E5 ObjBouncingShot ; type $010, type routine, ends with jml [$05A9]; C: objects_small.c bouncing_shot
+B39368 ObjAnimates2 ; type routine, ends with jml [$05A9]; C: objects_small.c animates_2
+B3936F ObjAnimates3 ; type routine, ends with jml [$05A9]; C: objects_small.c animates_3
+B39376 ObjKongBarrel ; type routine, ends with jml [$05A9]; C: objects_carried.c kong_barrel
+B394A0 ObjKongBarrelSign ; type $11C, type routine, ends with jml [$05A9]; C: objects_carried.c kong_barrel_sign
+B394CA ObjTntBarrel ; type routine, ends with jml [$05A9]; C: objects_carried.c tnt_barrel
+B39580 ObjCrate ; type routine, ends with jml [$05A9]; C: objects_carried.c crate
+B395F8 ObjHookPart ; type $05C, type routine, ends with jml [$05A9]; C: objects_small.c hook_part
+B39615 ObjHook ; type routine, ends with jml [$05A9]; C: objects_small.c hook
+B396CE ObjOfferHook ; rts; C: objects_small.c offer_hook
+B39739 ObjFallingPiece ; type routine, ends with jml [$05A9]; C: objects_carried.c falling_piece
+B3975C ObjBreakBarrelFar ; rtl; C: objects.c break_barrel_far
+B39760 ObjBreakBarrelPiecesFar ; rtl; C: objects.c break_barrel_pieces_far
+B39764 ObjBreakBarrel ; rts; C: objects.c break_barrel
+B3976B ObjBreakBarrelPieces ; rts; C: objects.c break_barrel_pieces
+B39779 ObjBreakSmallPieces ; rts; C: objects.c break_small_pieces
+B39788 ObjAnimalCrate ; type routine, ends with jml [$05A9]; C: objects_carried.c animal_crate
+B3979B ObjBreakIfHit ; rts; C: objects_carried.c break_if_hit
+B39845 ObjRememberBroken ; rts; C: objects_carried.c remember_broken
+B39857 ObjBarrelCannon ; type routine, ends with jml [$05A9]; C: objects_carried.c barrel_cannon
+B398A7 ObjCameraAheadFar ; rtl; C: objects_carried.c camera_ahead_far
+B398AB ObjCameraAhead ; rts; C: objects_carried.c camera_ahead
+B398D7 ObjOtherKongEnters ; rtl; C: objects_carried.c other_kong_enters
+B3992E ObjActiveKongEnters ; rtl; C: objects_carried.c active_kong_enters
+B39982 ObjEnterBarrelCannonFar ; rtl; C: objects_carried.c enter_barrel_cannon_far
+B39986 ObjEnterBarrelCannon ; rts; C: objects_carried.c enter_barrel_cannon
+B39A5F ObjThrowerWaits ; rts; C: objects_carried.c thrower_waits
+B39A6F ObjInvincibilityBarrel ; type routine, ends with jml [$05A9]; C: objects_carried.c invincibility_barrel
+B39AC0 ObjOnlyStandsThere ; type $1C8, type routine, ends with jml [$05A9]; C: objects_carried.c only_stands_there
+B39AC3 ObjCannonBall ; type routine, ends with jml [$05A9]; C: objects_carried.c cannon_ball
+B39BA5 ObjHitWithBall ; rts; C: objects_carried.c hit_with_ball
+B39BB4 ObjFallingContent ; type routine, ends with jml [$05A9]; C: objects_carried.c falling_content
+B39BCB ObjContentMoves ; rts; C: objects_carried.c content_moves
+B39C39 ObjBecomeContent ; rts; C: objects_carried.c become_content
+B39C9A ObjTreasureChest ; type routine, ends with jml [$05A9]; C: objects_carried.c treasure_chest
+B39DB0 ObjAllowedContent ; rtl; C: objects_carried.c allowed_content
+B39DC8 ObjContentMasks ; bits
+B39DCC ObjBarrel ; type routine, ends with jml [$05A9]; C: objects_carried.c barrel
+B39E8D ObjHoldAgainst ; rts; C: objects_carried.c hold_against
+B39E9C ObjHitWithBarrel ; rts; C: objects_carried.c hit_with_barrel
+B39EAB ObjHitWithTnt ; rts; C: objects_carried.c hit_with_tnt
+B39EBA ObjTurnByConstantFar ; rtl; C: objects.c turn_by_constant_far
+B39EBE ObjTurnByConstant ; rts; C: objects.c turn_by_constant
+B39EC8 ObjFallFar ; rtl; C: objects.c fall_far
+B39ECC ObjFall ; rts; C: objects.c fall
+B39EEE ObjTurnByConstant2 ; rts; C: objects.c turn_by_constant_2
+B39EF8 ObjFall2 ; rts; C: objects.c fall_2
+B39F10 ObjWasPickedUp ; rts; C: objects_carried.c was_picked_up
+B39F56 ObjFollowOrders ; rts; C: objects_carried.c follow_orders
+B3A003 ObjHoldInHandsFar ; rtl; C: objects_carried.c hold_in_hands_far
+B3A007 ObjHoldInHands ; rts; C: objects_carried.c hold_in_hands
+B3A037 ObjAnimates4 ; type routine, ends with jml [$05A9]; C: objects_small.c animates_4
+B3A03E ObjAnimalSign ; type routine, ends with jml [$05A9]; C: objects_small.c animal_sign
+B3A0C8 ObjTargetPrize ; type $16C, type routine, ends with jml [$05A9]; C: objects_small.c target_prize
+B3A187 ObjNextPrize ; rts; C: objects_small.c next_prize
+B3A1B2 ObjTargetStillPart ; type $168, type routine, ends with jml [$05A9]; C: objects_small.c target_still_part
+B3A1C1 ObjTargetBarrel ; type $164, type routine, ends with jml [$05A9]; C: objects_small.c target_barrel
+B3A227 ObjTargetIsThere ; rts; C: objects_small.c target_is_there
+B3A238 ObjTarget ; type routine, ends with jml [$05A9]; C: objects_small.c target
+B3A31A ObjTargetThrow ; rts; C: objects_small.c target_throw
+B3A331 ObjDoesNothing ; type $0C8, type routine, ends with jml [$05A9]; C: objects_small.c does_nothing
+B3A334 ObjEffectPlaceFar ; rtl; C: objects.c effect_place_far
+B3A338 ObjEffectPlace ; rts; C: objects.c effect_place
+B3A364 ObjWasStruckNear ; rts; C: objects.c was_struck_near
+B3A369 ObjJumpByState ; jsr with a table of addresses behind it: does not return there. A = step * 2, X = address of the table, Y = object
+B3A3A3 ObjOnMovingFloor ; rts; C: objects.c on_moving_floor
+B3A3B4 ObjPaletteRing ; rtl; an entry for the queue of colours at $0B24; C: objects.c send_colors
+B3A3CD ObjLastKongIsBeaten ; rts; C: objects.c last_kong_is_beaten
+B3A3EB ObjForgetIfAway ; rts; C: objects.c forget_if_away
+B3A3FC ObjSoundIfNearFar ; rtl; C: objects.c sound_if_near_far
+B3A400 ObjSoundIfNear ; rts; C: objects.c sound_if_near
+B3A411 ObjEnemyNotAlwaysFrozen ; type $1F0, type routine, ends with jml [$05A9]; C: objects_enemies.c enemy_not_always_frozen
+B3A426 ObjHummingEnemy1 ; type routine, ends with jml [$05A9]; C: objects_enemies.c humming_enemy_1
+B3A435 ObjHummingEnemy2 ; type routine, ends with jml [$05A9]; C: objects_enemies.c humming_enemy_2
+B3A45A ObjEnemy ; type routine, ends with jml [$05A9]; C: objects_enemies.c enemy
+B3A5B9 ObjBeetleInHands ; rts; C: objects_enemies.c beetle_in_hands
+B3A5BF ObjTurnLikeKong ; rts; C: objects_enemies.c turn_like_kong
+B3A5DA ObjBeetleInHands2 ; rts; C: objects_enemies.c beetle_in_hands_2
+B3A5E1 ObjBeetleInHands3 ; rts; C: objects_enemies.c beetle_in_hands_3
+B3A5E8 ObjKeepDirection ; rts; C: objects_enemies.c keep_direction
+B3A5F5 ObjHoldIfCarried ; rts; C: objects_enemies.c hold_if_carried
+B3A600 ObjPushKongFar ; rtl; C: objects.c push_kong_far
+B3A604 ObjPushKong ; rts; C: objects.c push_kong
+B3A623 ObjStartDefeatFar ; rtl; C: objects.c start_defeat_far
+B3A627 ObjStartDefeat ; rts; C: objects.c start_defeat
+B3A652 ObjFallAway ; type routine, ends with jml [$05A9]; C: objects_enemies.c fall_away
+B3A693 ObjSplash ; type $130, type routine, ends with jml [$05A9]; C: objects_enemies.c splash
+B3A6DC ObjMakeSplash ; rts; C: objects_enemies.c make_splash
+B3A739 ObjBeetle ; type routine, ends with jml [$05A9]; C: objects_enemies.c beetle
+B3AA3E ObjBeetleGetsFaster ; rts; C: objects_enemies.c beetle_gets_faster
+B3AA92 ObjBarrelEnemy ; type routine, ends with jml [$05A9]; C: objects_enemies.c barrel_enemy
+B3ABE2 ObjPutBeside ; rts; C: objects_enemies.c put_beside
+B3AC08 ObjSignExtend ; rts; C: objects_enemies.c sign_extend
+B3AC15 ObjWalker ; type $1E8, type routine, ends with jml [$05A9]; C: objects_enemies.c walker
+B3ADD9 ObjWalkerLeavesIfFar ; rts; C: objects_enemies.c walker_leaves_if_far
+B3AE03 ObjWalkerContact ; rts; C: objects_enemies.c walker_contact
+B3AE72 ObjKongFlies ; rts; C: objects_enemies.c kong_flies
+B3AE85 ObjWalkerHits ; rts; C: objects_enemies.c walker_hits
+B3AF28 ObjWalkerJumpsBack ; rts; C: objects_enemies.c walker_jumps_back
+B3AF78 ObjWalkerIsSafe ; rts; C: objects_enemies.c walker_is_safe
+B3AF8F ObjWalkerThrownOff ; rts; C: objects_enemies.c walker_thrown_off
+B3AFC2 ObjKnockOut ; rts; C: objects_enemies.c knock_out
+B3AFD7 ObjNearKong ; rts; C: objects_enemies.c near_kong
+B3B007 ObjNearKongX ; rts; C: objects_enemies.c near_kong_x
+B3B021 ObjNearKongY ; rts; C: objects_enemies.c near_kong_y
+B3B03B ObjMovedByProgram ; type routine, ends with jml [$05A9]; C: objects_enemies.c moved_by_program
+B3B04D ObjRunner ; type routine, ends with jml [$05A9]; C: objects_enemies.c runner
+B3B179 ObjRunnerBlinks ; rts; C: objects_enemies.c runner_blinks
+B3B194 ObjRunnerContact ; rts; C: objects_enemies.c runner_contact
+B3B28E ObjTurnToKong ; rts; C: objects_enemies.c turn_to_kong
+B3B2BC ObjDecay ; rts; C: objects_enemies.c decay
+B3B2DF ObjMultiply8 ; rts; C: objects_enemies.c multiply8
+B3B2F0 ObjStalker ; type routine, ends with jml [$05A9]; C: objects_water.c stalker
+B3B524 ObjPike ; type routine, ends with jml [$05A9]; C: objects_water.c pike
+B3B557 ObjFollowOrBite ; rts; C: objects_water.c follow_or_bite
+B3B579 ObjLookForKong ; rts; C: objects_water.c look_for_kong
+B3B753 ObjAim ; rts; C: objects_water.c aim
+B3B815 ObjSignExtend2 ; rts; C: objects_enemies.c sign_extend_2
+B3B822 ObjTurnHome ; rts; C: objects_water.c turn_home
+B3B887 ObjStayUnderWater ; rts; C: objects_water.c stay_under_water
+B3B8CB ObjAnimateInWater ; rts; C: objects.c animate_in_water
+B3B8F0 ObjHummingFish ; type routine, ends with jml [$05A9]; C: objects_water.c humming_fish
+B3B94F ObjDarter ; type routine, ends with jml [$05A9]; C: objects_water.c darter
+B3B98B ObjBounceOffSurface ; rts; C: objects_water.c bounce_off_surface
+B3BA6E ObjAimAtKong ; rts; C: objects_water.c aim_at_kong
+B3BAA1 ObjHopper ; type routine, ends with jml [$05A9]; C: objects_water.c hopper
+B3BB58 ObjHopperTurns ; rts; C: objects_water.c hopper_turns
+B3BBAF ObjSoundMaker ; type routine, ends with jml [$05A9]; C: objects_air.c sound_maker
+B3BC01 ObjPlayIfNew ; rts; C: objects_air.c play_if_new
+B3BC6B ObjFlyer ; type routine, ends with jml [$05A9]; C: objects_air.c flyer
+B3BDA7 ObjFlyerTakesOff ; rts; C: objects_air.c flyer_takes_off
+B3BDC7 ObjFlyerTouched ; rts; C: objects_air.c flyer_touched
+B3BE28 ObjReplaceIfAway ; rts; C: objects_air.c replace_if_away
+B3BE52 ObjShooter ; type routine, ends with jml [$05A9]; C: objects_air.c shooter
+B3BE92 ObjShooterBeaten ; rts; C: objects_air.c shooter_beaten
+B3BEE6 ObjShoot ; rts; C: objects_air.c shoot
+B3BF57 ObjThrownThing ; type routine, ends with jml [$05A9]; C: objects_air.c thrown_thing
+B3C051 ObjNextBounce ; rts; C: objects_air.c next_bounce
+B3C16C ObjRoll ; rts; C: objects_air.c roll
+B3C1DD ObjThrownContact ; rts; C: objects_air.c thrown_contact
+B3C24C ObjThrownBreaks ; rts; C: objects_air.c thrown_breaks
+B3BC12 ObjLeadsCamera ; type $0A8, nothing makes it; C: objects_small.c leads_camera

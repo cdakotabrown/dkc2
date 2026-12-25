@@ -1,0 +1,231 @@
+# <CPU address> <UniqueName> ; comment (docs/loader.md)
+BB807F LoadPalette
+BB8089 LoadPaletteFrom
+BB80AC LoadRegistersFar
+BB80B0 LoadTilesFar
+BB80B4 BonusRooms
+BB8114 ThisBonusIsDone
+BB8116 BonusIsDone
+BB8125 SetThisBonusDone
+BB8135 ThisCoinIsFound
+BB8138 CoinIsFound
+BB8147 SetThisCoinFound
+BB8158 SetThisLevelCleared
+BB8169 BitOf
+BB817F BitMasks ; 16 words
+BB819F CountCompletion
+BB824B AddIfCleared
+BB825C LevelIsCleared
+BB826F FindObjectWithSlot
+BB8282 FindObjectWithSlots
+BB8297 FindFreeObject
+BB82B8 RemoveObject
+BB82C3 RemoveObjectWithSlot
+BB82D2 ClearObject
+BB8318 TakeSpriteSlot
+BB8341 TakeSpriteSlotsFar
+BB8345 TakeSpriteSlots
+BB83B4 FreeSpriteSlot
+BB83C5 FreeTwoSpriteSlots
+BB83EF SpawnUnseenByIndex
+BB83F5 SpawnUnseen
+BB8412 SpawnBareByIndex
+BB8418 SpawnBare
+BB842C SpawnByIndex
+BB8432 Spawn
+BB8443 SpawnLargeByIndex
+BB845D RunMoreScript
+BB8462 FillInByIndex
+BB8474 RunSpawnScript
+BB886D MakeInvertedPalettes
+BB895A CopySpriteColors
+BB896A SetGreyColors
+BB8A61 UsePaletteNumberFar
+BB8A65 UsePaletteFar
+BB8A69 UsePaletteNumber
+BB8A6F UsePalette
+BB8AE4 SetOwnPalette
+BB8AF6 QueuePalette
+BB8B66 ColorsForKong
+BB8BE9 GetHomePosition
+BB8C02 ReleasePaletteFar
+BB8C06 ReleasePalette
+BB8C19 RefreshKongPalettes
+BB8C2C RefreshActiveKongPalette
+BB8C40 ChangePaletteFar
+BB8C44 ChangePaletteNumberFar
+BB8C48 ChangePaletteNumber
+BB8C50 ChangePalette
+BB8C7F LoadRegisters
+BB8CB5 LoadTiles
+BB8D91 Unpack
+BB8D9E UnpackToBuffer
+BB91AF BuildNibbleTables
+BB91D9 ScreenOff
+BB91F7 ResetObjectListFar
+BB91FB ResetObjectList
+BB9210 LoadStage
+BB938B GoToCheckpoint
+BB93C0 FindSmallest
+BB93E7 StartStageMusic
+BB94B6 LoadLayerPalette
+BB94C4 StageSongs ; a byte for each stage, 0 = the song of its look
+BB9592 VideoSetups ; 21 words, by ST_VIDEO
+BB95BC ScreenEffects ; 27 words, by ST_EFFECT
+BB95F2 SetUpVideoPlain
+BB960B SetUpVideo7
+BB9631 SetUpVideo3
+BB9650 SetUpVideo2
+BB966F SetUpVideo1
+BB96BC SetUpVideo15
+BB96D5 SetUpVideo16
+BB96F8 SetUpVideo4
+BB971B SetUpVideo5
+BB973E SetUpVideo13
+BB9761 SetUpVideo6
+BB9788 SetUpVideo0
+BB97B4 SetUpVideo12
+BB97DA SetUpVideo20
+BB97F9 SetUpVideo14
+BB9828 SetUpVideo10
+BB9874 SetUpVideo8
+BB9885 SetUpVideo19
+BB98B4 SetUpVideo18
+BB98E2 UnpackBackground1
+BB98E8 DrawBackgrounds98E8
+BB9993 SetUpVideo11
+BB99A5 UnpackBackground1b
+BB99AB DrawBackgrounds99AB
+BB99DB SetUpVideo9
+BB99ED UnpackBackground4
+BB99F3 DrawBackgrounds99F3
+BB9A23 DrawBackground
+BB9A93 WindowEdge
+BB9ACA SplitBg1Height
+BB9B18 StripsBg1
+BB9B79 Surface9
+BB9D1D Surface10
+BB9E0F StripsBg3
+BB9E59 NoEffect7
+BB9E6A NoEffect
+BB9E74 NoEffect4
+BB9E80 Water14
+BBA00D TableBg3
+BBA031 WavesBg1Height
+BBA1FF NoEffect24
+BBA20B StripsBg2
+BBA24F WavesBg1Both
+BBA2E2 WindowAndRomTables
+BBA416 Water6
+BBA5A9 NoEffect5
+BBA5C9 ColorStripsEffect
+BBA5D0 ColorsWithFade
+BBA5DA ColorStripsEffect4
+BBA5E1 PrepareStageFade
+BBA605 PrepareFade
+BBA662 ColorStrips
+BBA726 WaterWithWindow
+BBA8DD Ordinary
+BBA8E3 Water25
+BBA8F3 Water26
+BBA9D2 Water18
+BBA9E0 Water19
+BBA9F7 DeepWater
+BBABE2 SetWaterLevel
+BBAC4A WaterStages ; pairs: stage, first index into WaterHeights
+BBAC76 WaterHeights ; words, by entrance
+BBACE2 SetScrollLimits6
+BBACEE SetScrollLimits5
+BBACFA SetScrollLimits5b
+BBAD06 BringInKongsScene1
+BBAD19 BringInKongsScene2
+BBAD34 BringInKongs
+BBAD98 StartStageScene
+BBADDC SetUpKongs
+BBAE92 FaceLeftIfAsked
+BBAEB0 GoToStart
+BBAEBD ChooseKongPalette
+BBAF02 AnimalPalettes ; words
+BBAF0C ReadThisStage
+BBAF0F ReadStage
+BBB0B9 MeasureLevel
+BBB0FB UnpackStageLayout
+BBB104 UnpackLayout
+BBB1E3 UnpackBlocks
+BBB241 ScrollSizes ; 9 pairs: columns, rows of 32 pixels
+BBB2D1 Multiply16Far
+BBB2D5 Multiply16
+BBB34D SortPlacements
+BBB5C4 PlaceNearCamera
+BBB847 MakeBareThing
+BBB8BD MakeLargeThing
+BBB8CC MakeThing
+BBB93C Margins ; 7 x 8 words
+BBB9AC MayComeRoutines ; 16 words, by the kind of a thing
+BBB9CC MayStayRoutines ; 16 words
+BBB9EC PlaceWatchedRoutines ; 16 words
+BBBA0C MakeRoutines ; 16 words
+BBBB14 InView
+BBBB44 LeavePlace
+BBBB69 IsFarFar
+BBBB6D IsFar
+BBBB7B IsFarWithPlaceFar
+BBBB7F IsFarWithPlace
+BBBB8D RemoveIfFar
+BBBB99 LeaveIfFar
+BBBC59 RunStandIn
+BBBC8D EndGroup
+BBBCA3 WatchGroup
+BBBD6B Beaten
+BBBD8E KeepMarks
+BBBDA1 BringBackMarks
+BBBED7 ChooseNextPlayer
+BBC007 TakeOverBananas
+BBC059 ChooseMount
+BBC07E OpenWays
+BBC0A4 ForgetNewWays
+BBC0DD AddNewWay
+BBC0E9 PutNewWay
+BBC116 CheckExit
+BBC140 GoOnWithScene
+BBC16B StartScene
+BBC174 RunSceneStep
+BBC18D SceneLists ; 12 words; then the lists: wait, step
+BBC53A SaveFileIsGood
+BBC579 SaveFiles ; 3 addresses of 4 bytes
+BBC585 MakeChecksums
+BBC5AB SaveGame
+BBC5CC WriteSaveFile
+BBC5F4 WriteSaveBuffer
+BBC736 ReadSaveBuffer
+BBC85B SwapPlayers
+BBC86F KeepPlayer
+BBC8B7 BringBackPlayer
+BCB600 PictureBoxes ; 3456 words: address in $BC
+BCD100 Boxes ; x, y, width, height
+BCFA00 NumberedBoxes ; 15 boxes
+BCFA78 ClearKongBoxes
+BCFA9A SetKongSecondBox
+BCFAEA SetKongBox
+BCFB2C SetOtherKongBox
+BCFB58 SetBox
+BCFB69 SetNumberedBox
+BCFB7A SetSecondBox
+BCFB8B AddBox
+BCFCA5 TouchesBothKongs
+BCFCB5 TouchesKongs
+BCFCC5 TouchesActiveOrAnimal
+BCFD61 TouchesKong
+BCFE0A TouchesObject
+BCFEC0 FoundWholeBox
+BCFEC8 FoundFirstBox
+BCFED8 OwnWholeBox
+BCFEE0 OwnFirstBox
+BCFF1D FindObjectInBox
+BCFF38 FindObjectInRegion
+FD0000 Stages ; 196 words: address in $FD
+FD5FEE Palettes ; words: address in $FD
+FD79E2 RegisterSets ; 58 words
+FD819A TileSets ; 62 words
+FE0000 ThingLists ; 196 words: address in $FE
+FF047E SpawnScripts ; 274 words: address in $FF

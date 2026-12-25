@@ -1,0 +1,29 @@
+# <hex address> <hex size> <name> ; meaning (docs/things.md). What other areas have named already is not here
+0902 2 CollectedThings ; bits: single things of the level that have been taken; 0010 the balloon of type $178, state 1
+08AA 2 ReachedHalf ; 1 = the barrel in the middle was broken: begin at Entrance
+08AC 2 HalfLevel ; as they were at the barrel in the middle: LevelNumber,
+08AE 2 HalfAnimalType ; ... the animal that the Kongs had become, 0 = none,
+08B0 2 HalfMapLevel
+08B2 2 HalfCollectedThings
+05A1 2 WalkOutTo ; x that the Kong walks to at the way out
+0919 2 PaletteEffectWanted ; bits 0 and 1, see PaletteEffect
+0921 2 CounterColors ; type $028: added to the attributes of the counters' sprites (probably)
+0923 2 BonusFlags ; bit 0: the task of the bonus room is done
+096B 2 BananasLeft ; decimal; what the counter of bananas shows; in a bonus room those still to be found
+096F 2 BananaCounterTime ; frames that the counter of bananas is shown
+097F 2 ClockShown ; object of the bonus room's clock, 0 = not drawn in this frame
+0A26 2 StandX1 ; left and right edge of the platform under the active Kong, where it goes to
+0A28 2 StandX2
+0A3C 2 KongCollidesKept ; the Kong's OBJ_COLLIDES from before it went into a barrel
+0A92 2 SpikeSpeed ; scratch of $B3CA85
+0A94 2 SpikeAcross
+0A96 2 SpikeEntry
+0A9A 2 SpikesLeft
+0A9C 2 SpikeFlags
+0AE8 2 HoldingEnemy ; object of type $204 that holds the Kongs, 0 = none
+0D58 2 ActiveSwitch ; object of type $180 that was touched last, while its time runs
+0DC6 2 ContactHow ; argument of kong_contact(), kept over the tests before it
+19BA 2 BeatenCount ; enemies beaten; in a bonus room those still to be beaten
+19BC 2 BalloonCount ; balloons (type $178) that exist
+19C4 2 UpdraftObject ; type $0C4
+19D8 2 BananasKept ; bit 15 = the word $08BC from before the bonus room, to be put back

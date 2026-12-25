@@ -1,0 +1,37 @@
+# <hex address> <hex size> <name> ; meaning, unit (docs/loader.md)
+052D 1 BonusNumber
+0553 3E OtherStage ; a stage that is looked at, as 0515
+059D 2 ExitTaken ; index into the exits, FFFF = map
+059F 2 ExitEntrance
+05A3 2 ReturnLevel
+05A5 2 ReturnEntrance
+0611 2 SaveFile ; 0-2
+08A6 2 Entrance
+08A8 2 MapLevel ; the level entered from the map
+0904 2 Completion ; percent
+09A3 18 KongBoxes ; body, second, both: left, top, right, bottom
+09BB 18 OtherKongBoxes
+09D3 18 ObjectBoxes
+09EB 8 AnimalBox
+09F5 2 Hits
+09F9 3 TestRoutine ; BCFCB5 or BCFCA5
+0A42 40 GroupWatchers ; object, by group
+0B04 1E SpriteSlots ; object that has these 32 tiles
+0B24 40 PaletteQueue ; address, bank, first colour
+0B64 10 SpritePaletteSources
+0B74 10 SpritePaletteUsers
+0B88 2 GridColumns ; squares of 256 pixels
+0B8A 2 GridRows
+0B9A 2 GroupLists
+0BA6 180 Squares ; where the square's list begins in 7E5A12
+19D0 2 SceneNumber
+19D2 2 SceneOffset
+19D4 2 SceneWait ; frames
+4C00 400 KeptThingStates
+5000 365 Player1Store ; contest
+5365 365 Player2Store
+56CA 2A8 SaveBuffer
+59B2 20 BonusDone ; a bit for each stage
+59D2 20 CoinFound
+59F2 20 LevelCleared
+7A12 400 ThingStates ; object, bit 15 gone for good

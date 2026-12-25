@@ -1,0 +1,54 @@
+# <hex address> <hex size> <name> ; meaning, unit (docs/level.md, docs/sound.md)
+0000 1 ApuHandshake ; number of the next message to the sound CPU
+0002 2 ApuNewSampleAt ; sound memory: next entry of the sample table
+0004 2 ApuSongSamples ; ... first entry of a song's own samples
+0006 2 ApuNewDataAt ; sound memory: next sample
+0008 2 ApuSongData
+000A 2 ApuNewSampleNo
+000C 2 ApuSongSampleNo
+000E 2 SampleList ; 24 bits: words, FFFF = end
+001C 2 SongNumber ; 0-40
+001E 2 MonoSound ; 1 mono (after the start), 0 stereo
+0078 2 UploadQueueLimit ; bytes of UploadQueue from which on no new pictures are loaded in a frame
+0098 2 MapAddress
+009A 1 MapBank ; of map and blocks
+009B 1 MapBankAfter ; 80
+009C 2 BlockTerrain ; 24 bits: what is solid, 4 bytes for each block
+00A0 2 BlockCount
+00B6 2 BackMapX ; back layer, pixels in its map
+00B8 2 BackX ; back layer, pixels
+00C6 2 ShownBackColumn
+0523 2 LayoutNumber ; 0-20
+0525 2 LayoutPart ; which part of the layout's map is this level
+052B 2 LevelFlags ; 1 back layer from a map, 4 no map
+0619 8 SentOnVoice ; effect sent last for each voice
+0621 1 ReservedVoices ; a bit for each voice
+0622 10 EffectQueue ; words: voice, effect; 8000 = in any case
+0632 2 QueueRead ; 0-E
+0634 2 QueueWrite
+0636 2 QueueSentFrame
+0638 2 LateSpritesUsed ; bytes
+063A 10 LateSprites ; objects drawn behind all others
+0A8E 2 TileSet
+0AB4 2 MapFormat
+0B84 2 MapParts
+0B86 2 MapFlags
+16FE 32 SpriteList ; 25 objects, front first
+1730 2 UploadQueueUsed ; bytes
+1732 60 UploadQueue ; 8 bytes each: size, VRAM, source, bank | FF00
+17B2 2 TerrainRoutine ; bank B5
+17B4 2 BlockTiles
+17B6 2 LayerVram ; word address
+17BA 2 CameraX ; pixels, the map begins at 0100
+17C0 2 CameraY
+17C2 2 CameraYLessOne
+17C8 2 SecondLayer ; always 0
+17CA 2 ShownColumn
+17CE 2 ShownRow
+17D2 2 CameraStepY ; sign = direction
+17D6 2 CameraStepX
+17DA 80 LayerRow ; tiles for VRAM
+185A 40 LayerColumn
+189A 40 BackColumn
+18DA 80 BackRow
+195A 48 TileStrip

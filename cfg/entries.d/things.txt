@@ -1,0 +1,38 @@
+# code of the types that nothing in the listing leads to: states in tables behind jsr $B3A369 (docs/things.md)
+# <CPU address> m16 x16
+B3C398 m16 x16
+B3C3C3 m16 x16
+B3C4A4 m16 x16
+B3C5B6 m16 x16
+B3C5CB m16 x16
+B3C5E0 m16 x16
+B3C769 m16 x16
+B3C77E m16 x16
+B3C794 m16 x16
+B3C7BC m16 x16
+B3C7C7 m16 x16
+B3C7D1 m16 x16
+B3C82D m16 x16
+B3C84C m16 x16
+B3C862 m16 x16
+B3CA5D m16 x16
+B3CA7A m16 x16
+B3CA85 m16 x16    ; called by state CA5D
+B3CCF1 m16 x16
+B3CD23 m16 x16
+B3CD2F m16 x16
+B3CD48 m16 x16
+B3CD96 m16 x16
+B3CDC0 m16 x16
+B3CDFD m16 x16
+B3CE59 m16 x16
+B3CE6E m16 x16
+B3CE80 m16 x16    ; called by state CDC0
+B3D0DF m16 x16
+B3D306 m16 x16
+B3D312 m16 x16
+B3D354 m16 x16
+B3D3B7 m16 x16
+B3D3F9 m16 x16    ; called by states D306, D354
+B3D881 m16 x16
+B3F069 m16 x16    ; through $0A8A, set at $B3EF76

@@ -1,0 +1,170 @@
+# the fights with the brute and the captain, first half of bank $B6 (docs/bank6a.md); made from the NATIVE lines of c/bank6a_*.c
+B68000 FightOnlyLeaves ; type routine, ends with jml [$05A9]; C: bank6a_club.c only_leaves
+B68007 FightMessageFromItself ; rtl; C: bank6a_club.c message_from_itself
+B6800D FightContactPuff ; rts; C: bank6a_club.c contact_puff
+B68025 FightType ; type routine, ends with jml [$05A9]; C: bank6a_captain.c fight_types
+B6802B FightTypes ; 20 addresses, by A of $B68025
+B68053 FightBruteObject ; type routine, ends with jml [$05A9]; C: bank6a_club.c brute_object
+B68186 FightWatchBarrel ; rts; C: bank6a_club.c watch_barrel
+B6819C FightGroundShakes ; rts; C: bank6a_club.c ground_shakes
+B681FF FightFreezeFrames ; by hits left: how long a shaken Kong cannot move
+B6820D FightStrikeAtBarrel ; rts; C: bank6a_club.c strike_at_barrel
+B6828C FightSetClubBox ; rts; C: bank6a_club.c set_club_box
+B682DF FightClubObject ; type routine, ends with jml [$05A9]; C: bank6a_club.c club_object
+B684C6 FightBruteScripts ; by hits left
+B684D4 FightBruteStart ; script
+B689CC FightBruteCallsTnt ; script, called by the others (docs/bank6a.md)
+B689F8 FightBruteIsHit ; rts; C: bank6a_club.c brute_is_hit
+B68AAB FightThrowPieces ; rts; C: bank6a_club.c throw_pieces
+B68AFB FightCaptainPieces ; x speed, x target, y speed, y target, frames, script number
+B68B07 FightBrutePieces ; the same
+B68B2B FightFallingPieces ; the same
+B68BBB FightBruteFliesUp ; rts; C: bank6a_club.c brute_flies_up
+B68C27 FightBruteFalls ; rts; C: bank6a_club.c brute_falls
+B68C6B FightBruteLies ; rts; C: bank6a_club.c brute_lies
+B68C82 FightBruteThrownBack ; rts; C: bank6a_club.c brute_thrown_back
+B68CB7 FightBruteHasLanded ; rtl; C: bank6a_club.c brute_has_landed
+B68CC2 FightBruteGoesOn ; rtl; C: bank6a_club.c brute_goes_on
+B68CE1 FightClubIsBack ; rtl; C: bank6a_club.c club_is_back
+B68D37 FightTntBarrelComes ; rts; C: bank6a_club.c tnt_barrel_comes
+B68D59 FightPartFollowsFar ; rtl; C: bank6a_club.c part_follows_far
+B68D5D FightPartFollows ; rts; C: bank6a_club.c part_follows
+B68D65 FightPutAt ; rts; C: bank6a_club.c put_at
+B68D70 FightCaptainObject ; type routine, ends with jml [$05A9]; C: bank6a_captain.c captain_object
+B68F37 FightBringForward ; rts; C: bank6a_captain.c bring_forward
+B68F50 FightMakeApe ; rts; C: bank6a_captain.c make_ape
+B68F76 FightBlinkShots ; rts; C: bank6a_captain.c blink_shots
+B68F9B FightWatchIce ; rts; C: bank6a_captain.c watch_ice
+B68FD8 FightWatchKongBarrel ; rts; C: bank6a_captain.c watch_kong_barrel
+B68FE9 FightChangePlaces ; rts; C: bank6a_captain.c change_places
+B69043 FightCaptainGoesOn1 ; rtl; C: bank6a_captain.c captain_goes_on_1
+B6905D FightFlickerStages ; 4 * priority (0 = hidden), frames
+B6906D FightWreckage ; how many, then x, y, animation
+B6908D FightCaptainAgain ; script: the words were heard before
+B69097 FightCaptainFirstTime ; script
+B69355 FightCaptainLastFight ; script, level $6B
+B69383 FightBallSpeeds ; by hits left
+B69397 FightCaptainPartObject ; type routine, ends with jml [$05A9]; C: bank6a_captain.c captain_part_object
+B69493 FightBossHides ; rtl; C: bank6a_captain.c boss_hides
+B69499 FightBossShows ; rtl; C: bank6a_captain.c boss_shows
+B6949C FightSalvo9 ; rts; C: bank6a_shots.c salvo_9
+B694F3 FightSalvo8 ; rts; C: bank6a_shots.c salvo_8
+B69557 FightRollOn ; rts; C: bank6a_shots.c roll_on
+B69572 FightSalvo7 ; rts; C: bank6a_shots.c salvo_7
+B695ED FightSalvo6 ; rts; C: bank6a_shots.c salvo_6
+B69687 FightShootSpecial ; rts; C: bank6a_shots.c shoot_special
+B696B5 FightSalvo5 ; rts; C: bank6a_shots.c salvo_5
+B69747 FightSalvo4 ; rts; C: bank6a_shots.c salvo_4
+B697FC FightSalvo3 ; rts; C: bank6a_shots.c salvo_3
+B69877 FightSalvo1 ; rts; C: bank6a_shots.c salvo_1
+B69917 FightSalvo2 ; rts; C: bank6a_shots.c salvo_2
+B699A8 FightSalvoUnused ; rts; C: bank6a_shots.c salvo_unused
+B699C5 FightPutAtGun ; rts; C: bank6a_shots.c put_at_gun
+B699EB FightShotAtApe ; type routine, ends with jml [$05A9]; C: bank6a_shots.c shot_at_ape
+B69A5A FightBallObject ; type routine, ends with jml [$05A9]; C: bank6a_shots.c ball_object
+B69C70 FightFlyAway ; rts; C: bank6a_shots.c fly_away
+B69C87 FightRemoveOutside ; rts; C: bank6a_shots.c remove_outside
+B69C9F FightBallJumps ; rts; C: bank6a_shots.c ball_jumps
+B69CF2 FightCaptainIsHit ; rts; C: bank6a_shots.c captain_is_hit
+B69D96 FightCaptainIsBeaten ; rtl; C: bank6a_captain.c captain_is_beaten
+B69DC2 FightCaptainFliesUp ; rts; C: bank6a_captain.c captain_flies_up
+B69E33 FightCaptainSinks ; step; at its end it drops its return address: C: bank6a_captain.c captain_sinks
+B69E75 FightCaptainIsGone ; step; always drops its return address: inside captain() in C
+B69E7D FightShotBouncesOff ; rts; C: bank6a_shots.c shot_bounces_off
+B69EB0 FightKnockBoth ; rts; C: bank6a_shots.c knock_both
+B69EEA FightShotObject ; type routine, ends with jml [$05A9]; C: bank6a_shots.c shot_object
+B6A1C2 FightShotInHands ; rts; C: bank6a_shots.c shot_in_hands
+B6A3A1 FightDropShot ; rts; C: bank6a_shots.c drop_shot
+B6A3CE FightThrowsNobody2 ; rtl; C: bank6a_captain.c throws_nobody_2
+B6A3D6 FightOnlyAnimated ; type routine, ends with jml [$05A9]; C: bank6a_captain.c only_animated
+B6A3DD FightRopeOrWreckage ; type routine, ends with jml [$05A9]; C: bank6a_captain.c rope_or_wreckage
+B6A3F4 FightApeAnimation247 ; rtl; C: bank6a_captain.c ape_animation_247
+B6A40F FightApeComes ; rtl; C: bank6a_captain.c ape_comes
+B6A41C FightApeGoes ; rtl; C: bank6a_captain.c ape_goes
+B6A421 FightApeFalls ; rtl; C: bank6a_captain.c ape_falls
+B6A43B FightApeScene ; type routine, ends with jml [$05A9]; C: bank6a_captain.c ape_scene
+B6A485 FightApeObject ; type routine, ends with jml [$05A9]; C: bank6a_captain.c ape_object
+B6A497 FightApeStates ; by OBJ_STATE of type $288
+B6A51B FightApePartsFollow ; rts; C: bank6a_captain.c ape_parts_follow
+B6A5B0 FightApeBeforeCaptain ; rts; C: bank6a_captain.c ape_before_captain
+B6A6FD FightLookToKongFar ; rtl; C: bank6a_club.c look_to_kong_far
+B6A701 FightLookToKong ; rts; C: bank6a_club.c look_to_kong
+B6A725 FightCaptainLeaves ; type routine, ends with jml [$05A9]; C: bank6a_captain.c captain_leaves
+B6A733 FightLeavingStates ; by OBJ_42 of type $290
+B6A7E8 FightCaptainIsStruckAway ; rtl; C: bank6a_captain.c captain_is_struck_away
+B6A82A FightApePart ; type routine, ends with jml [$05A9]; C: bank6a_captain.c ape_part
+B6A838 FightApeIsStruck ; rtl; C: bank6a_captain.c ape_is_struck
+B6A877 FightFliesByItself ; type routine, ends with jml [$05A9]; C: bank6a_captain.c flies_by_itself
+B6A892 FightGunFlash ; rtl; C: bank6a_captain.c gun_flash
+B6A8E0 FightGunBursts ; rtl; C: bank6a_captain.c gun_bursts
+B6AA27 FightSmokeAtGunRight ; rts; C: bank6a_captain.c smoke_at_gun_right
+B6AA49 FightSmokeAtGunLeft ; rts; C: bank6a_captain.c smoke_at_gun_left
+B6AA6B FightSmokePuff ; rts; C: bank6a_captain.c smoke_puff
+B6AA78 FightColorOfNew ; rts; C: bank6a_captain.c color_of_new
+B6AA8B FightThrowsKongs ; rtl; C: bank6a_captain.c throws_kongs
+B6AA93 FightThrowsNobody ; rtl; C: bank6a_captain.c throws_nobody
+B6AA9B FightDustLower ; rtl; C: bank6a_captain.c dust_lower
+B6AAA4 FightDustBack ; rtl; C: bank6a_captain.c dust_back
+B6AAAA FightShockBegins ; rtl; C: bank6a_captain.c shock_begins
+B6AABE FightCaptainTrembles ; rtl; C: bank6a_captain.c captain_trembles
+B6AB5F FightMakeSpark ; rts; C: bank6a_captain.c make_spark
+B6AB94 FightTremble ; rts; C: bank6a_captain.c tremble
+B6ABCB FightCaptainRecovers ; rtl; C: bank6a_captain.c captain_recovers
+B6AC99 FightCaptainGetsUp ; rtl; C: bank6a_captain.c captain_gets_up
+B6ACD8 FightCaptainGoesOn3 ; rtl; C: bank6a_captain.c captain_goes_on_3
+B6ACF3 FightBallLiesReady ; rts; C: bank6a_captain.c ball_lies_ready
+B6AD02 FightKongBarrelComes ; rts; C: bank6a_captain.c kong_barrel_comes
+B6AD0D FightCaptainGoesOn2 ; rtl; C: bank6a_captain.c captain_goes_on_2
+B6AD29 FightPuffAway ; rts; C: bank6a_shots.c puff_away
+B6AD8B FightBossIsHurt ; rtl; C: bank6a_captain.c boss_is_hurt
+B6AD93 FightBossIsNotHurt ; rtl; C: bank6a_captain.c boss_is_not_hurt
+B6AD9B FightKongDropsIt ; rts; C: bank6a_shots.c kong_drops_it
+B6ADAA FightPalettes ; 
+B6ADC6 FightSetRunSpeed ; rtl; C: bank6a_captain.c set_run_speed
+B6ADF1 FightStartRound ; rtl; C: bank6a_captain.c start_round
+B6B68F FightRunStepFar ; rtl; C: bank6a_captain.c run_step_far
+B6B697 FightRunStep2Far ; rtl; C: bank6a_captain.c run_step2_far
+B6B69F FightCommands ; 74 * first routine, routine for each frame
+B6B7C7 FightStepNoFrame ; rts; C: bank6a_steps.c step_no_frame
+B6B7C8 FightStepGunBreaks ; rts; C: bank6a_steps.c step_gun_breaks
+B6B84C FightStepSalvo ; rts; C: bank6a_steps.c step_salvo
+B6B874 FightStepSalvoFrame ; rts; C: bank6a_steps.c step_salvo_frame
+B6B8BD FightStepShootApe ; rts; C: bank6a_steps.c step_shoot_ape
+B6B903 FightStepStrike ; rts; C: bank6a_steps.c step_strike
+B6B93D FightStepApe ; rts; C: bank6a_steps.c step_ape
+B6B982 FightSetApeSide ; rts; C: bank6a_steps.c set_ape_side
+B6B98D FightJumpFrames ; by hits left
+B6B995 FightStepJump ; rts; C: bank6a_steps.c step_jump
+B6BA3F FightStepJumpFrame ; rts; C: bank6a_steps.c step_jump_frame
+B6BA97 FightStepOpen ; command $42; drops two return addresses while the club is busy: not C
+B6BAB8 FightStepClosed ; rts; C: bank6a_steps.c step_closed
+B6BABF FightStepWaitForBarrel ; rts; C: bank6a_steps.c step_wait_for_barrel
+B6BAD8 FightStepWaitForBarrelFrame ; rts; C: bank6a_steps.c step_wait_for_barrel_frame
+B6BAF3 FightStepHop ; rts; C: bank6a_steps.c step_hop
+B6BB2B FightStepHopFrame ; rts; C: bank6a_steps.c step_hop_frame
+B6BB6C FightStepNoBarrel ; rts; C: bank6a_steps.c step_no_barrel
+B6BB98 FightStepShake ; rts; C: bank6a_steps.c step_shake
+B6BBA4 FightStepTurnToKong ; rts; C: bank6a_steps.c step_turn_to_kong
+B6BBAA FightTurnToKongNow ; rts; C: bank6a_steps.c turn_to_kong_now
+B6BBCB FightStepRoar ; rts; C: bank6a_steps.c step_roar
+B6BBE2 FightStepRise ; rts; C: bank6a_steps.c step_rise
+B6BC3E FightStepRiseFrame ; rts; C: bank6a_steps.c step_rise_frame
+B6BC7B FightStepStomp ; rts; C: bank6a_steps.c step_stomp
+B6BCCF FightStepStompFrame ; rts; C: bank6a_steps.c step_stomp_frame
+B6BD73 FightStepAway ; rts; C: bank6a_steps.c step_away
+B6BD7D FightStepNotAway ; rts; C: bank6a_steps.c step_not_away
+B6BD84 FightStepColors ; rts; C: bank6a_steps.c step_colors
+B6BDA4 FightStepColorsFrame ; rts; C: bank6a_steps.c step_colors_frame
+B6BDE2 FightStepWaitIfChanged ; rts; C: bank6a_steps.c step_wait_if_changed
+B6BE00 FightStepPull ; rts; C: bank6a_steps.c step_pull
+B6BE0D FightStepAppear ; rts; C: bank6a_steps.c step_appear
+B6BE70 FightTurnBothRound ; rts; C: bank6a_steps.c turn_both_round
+B6BE7D FightTurnBossRound ; rts; C: bank6a_steps.c turn_boss_round
+B6BE85 FightStepPriority ; rts; C: bank6a_steps.c step_priority
+B6BEC5 FightStepFlicker ; rts; C: bank6a_steps.c step_flicker
+B6BECF FightBossBehindKongs ; rts; C: bank6a_steps.c boss_behind_kongs
+B6BEDA FightStepFlickerEnds ; rts; C: bank6a_steps.c step_flicker_ends
+B6BEE8 FightStepNormalColors ; rts; C: bank6a_steps.c step_normal_colors
+B6BEEE FightStepThreeShots ; rts; C: bank6a_steps.c step_three_shots
+B6BF11 FightStepThreeShotsFrame ; rts; C: bank6a_steps.c step_three_shots_frame
+B6AF3E FightStepThrownBack ; rts; C: bank6a_steps.c step_thrown_back; the wasp of area anim after a hit

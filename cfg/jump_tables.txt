@@ -1,0 +1,11 @@
+# <first entry> <count> <dispatcher> [m8|m16] [x8|x16] [step4]     tables the disassembler cannot find or read by itself
+B38348 200 B3804F m16 x16 step4    ; the main routine of each kind of object; the second word: bit 0 = also runs while the others stand still
+B6A497   9 B6A48F m16 x16          ; jmp ($A495,x), X = state * 2, state 1-9: the tied ape
+B6C244   9 B6C282 m16 x16          ; jsr ($C242,x), X = hits left * 2 (1-9): the captain's salvos
+B6B69F  74 B6B69A m16 x16 step4    ; jsr ($0046,x): a command's first routine; pairs of words, the second is its step
+B6B6A1  74 B6B692 m16 x16 step4    ; jsr ($0044,x): the step of a command (second word of each pair); also set by code
+BBB9AC  16 BBB684 m16 x16          ; jsr ($B9AC,x): may a thing of this kind come
+BBB9CC  16 BBBB72 m16 x16          ; jsr ($B9CC,x): is it out of view, by kind; also at $BBBB84 $BBBBA7 $BBBBDD $BBBCE6
+BBB9EC  16 BBBC26 m16 x16          ; jsr ($B9EC,x); also at $BBBC6F $BBBD13
+BBBA0C  16 BBB665 m16 x16          ; jmp/jsr ($BA0C,x): make a thing of this kind; also at $BBB6F4
+BB95BC  27 BB935D m16 x16          ; jsr ($95BC,x), X = $0519 * 2: effect of a stage
