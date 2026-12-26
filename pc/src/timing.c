@@ -33,11 +33,12 @@ uint8_t fastrom;
 uint64_t frame_target;              /* enhanced: mclk of the next vblank */
 void (*frame_start_hook)(void);     /* line 0 of every frame (pclockstep's RAM pokes) */
 
-void apu_sync(void);
-/* Parity: Mesen2 catches the sound CPU up at the start of line 225 and once more when its CPU is done with what it was doing there: the
- * instruction, with the interrupt entry behind it if one is taken at its end, or one cycle of a wai (the fetch, each idle cycle). A DMA belongs
- * to its instruction. Nothing in the game can tell: it only decides how far the sound CPU has got when somebody looks at its memory
- * (tools/pclockstep.py --apu), and that is 0 to 4 of its cycles, more after a DMA. Measured in Mesen2 with Lua, docs/parity.md "Sound". */
+void apu_sync(void), apu_sync_line(void);
+/* Parity: Mesen2 catches the sound CPU up at the start of line 225, to the clock of the line's start, and once more when its CPU is done with what it
+ * was doing there: the instruction, with the interrupt entry behind it if one is taken at its end, or one cycle of a wai (the fetch, each idle cycle).
+ * A DMA belongs to its instruction. Nothing in the game can tell: it only decides how far the sound CPU has got when somebody looks at its memory.
+ * The comparison (tools/pclockstep.py --apu, main.c APU_LOG in frontend_vblank) looks right behind the first one, where both sound CPUs stand at the
+ * same clock (dkc1's finding); the second one decides where the sound CPU stands in a saved state (0 to 4 of its cycles, more after a DMA). */
 uint8_t apu_sync_due;                       /* line 225 has begun, the second catch-up is to come (save states keep it) */
 static void unit_end(void)
 {
@@ -48,7 +49,7 @@ static void vblank_start(int *nmi)
 {
     if (!(snes.ppureg[0] & 0x80)) snes.oam_addr = snes.oam_reload;
     if (!sw[SW_CYCLE_TIMING]) snes.nmi_flag = 1;        /* parity: at H=2 (EV_NMI_FLAG) */
-    if (sw[SW_CYCLE_TIMING]) { if (!early_running) apu_sync(); apu_sync_due = 1; }   /* as Mesen's end-of-frame catch-up; the second one: unit_end() */
+    if (sw[SW_CYCLE_TIMING]) { if (!early_running) apu_sync_line(); apu_sync_due = 1; }   /* as Mesen's end-of-frame catch-up, to the line's start; the second one: unit_end() */
     if (early_running) early_vblank();                  /* a copy that nobody sees or plays: early.c */
     else { frontend_vblank(); early_shown(); }          /* present + pace first, then latch fresh input */
     if (snes.nmitimen & 1) {                            /* auto-joypad read enabled */

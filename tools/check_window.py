@@ -134,9 +134,9 @@ def first_start():
     need(os.path.exists(folder + "/assets/contents.txt") and not os.path.exists(folder + "/dkc2.sfc"), "no asset files, or a copy of the ROM: %s" % os.listdir(folder))
     text = run(folder, Script(200).do("memory", "quit"))
     need("start screen" not in text and "trouble" not in text and memory(text)[0][1] > 50, "the second start was not silent")
-    open(folder + "/assets/sound/song_01.bin", "r+b").write(b"rubbish")
+    open(folder + "/assets/sound/program.bin", "r+b").write(b"rubbish")
     text = run(folder, Script().key("Escape").at(300))
-    need("assets/sound/song_01.bin is damaged" in text and not memory(text), "a damaged asset file: " + text[-300:])
+    need("assets/sound/program.bin is damaged" in text and not memory(text), "a damaged asset file: " + text[-300:])
 
 
 def first_start_quit():
@@ -209,13 +209,13 @@ def ini_by_hand():
 
 
 # every setting of the menu: page (its place in the main menu), row, what turning it once to the right gives
-SETTINGS = {"fullscreen": ("Video", 3, 0, "on"), "scaling": ("Video", 3, 2, "integer"), "pixel_aspect": ("Video", 3, 3, "square"), "wide_view": ("Video", 3, 4, "16:9"), "all_sprites": ("Video", 3, 5, "on"), "vsync": ("Video", 3, 6, "on"),
+SETTINGS = {"fullscreen": ("Video", 3, 0, "on"), "scaling": ("Video", 3, 2, "integer"), "pixel_aspect": ("Video", 3, 3, "square"), "wide_view": ("Video", 3, 4, "window"), "all_sprites": ("Video", 3, 5, "on"), "vsync": ("Video", 3, 6, "on"),
             "volume": ("Sound", 4, 0, "95"), "music_volume": ("Sound", 4, 1, "95"), "effects_volume": ("Sound", 4, 2, "95"), "sound_buffer": ("Sound", 4, 3, "safe"), "swap_controllers": ("Controls", 5, 2, "on"),
-            "stick": ("Controls", 5, -3, "off"), "dead_zone": ("Controls", 5, -2, "40"), "autosave": ("Game", 6, 0, "off"), "rewind": ("Game", 6, 1, "off"), "fast_speed": ("Game", 6, 2, "5"), "rumble": ("Game", 6, 3, "on"), "pause_unfocused": ("Game", 6, 4, "off"), "less_delay": ("Game", 6, -1, "off")}
+            "stick": ("Controls", 5, -3, "off"), "dead_zone": ("Controls", 5, -2, "40"), "autosave": ("Game", 6, 0, "off"), "rewind": ("Game", 6, 1, "off"), "fast_speed": ("Game", 6, 2, "5"), "rumble": ("Game", 6, 3, "on"), "pause_unfocused": ("Game", 6, 4, "off"), "frame_pacing": ("Video", 3, 7, "original"), "fullscreen_rate": ("Video", 3, 8, "game"), "timing_log": ("Game", 6, 5, "on"), "less_delay": ("Game", 6, -1, "off")}
 
 def settings_restart():
     """each setting: changed in the menu, in the file, still there and shown after a restart; and what the menu offers is what this test knows"""
-    known = set(re.findall(r'^    \{ "(\w+)", &settings', open(os.path.join(HERE, "pc/src/settings.c")).read(), re.M)) - {"window_width", "window_height", "window_x", "window_y", "maximized", "stopped"}       # not in the menu: window_place, go_on
+    known = set(re.findall(r'^    \{ "(\w+)", &settings', open(os.path.join(HERE, "pc/src/settings.c")).read(), re.M)) - {"window_width", "window_height", "window_x", "window_y", "maximized", "stopped", "steady_pictures", "zoom_follows", "room_end"}       # not in the menu: window_place, go_on
     need(known == set(SETTINGS), "settings without a test: %s" % (known ^ set(SETTINGS)))
     def one(name):
         page, place, row, value = SETTINGS[name]
@@ -442,7 +442,7 @@ class Saving:
         self.start = fresh("%s_%s" % (test, name), rom=name != "assets")
         if name == "assets":                      # a folder that has to be made again: one of its files is damaged
             run(self.start, Script(30).do("quit"), ROM)
-            open(self.start + "/assets/sound/song_01.bin", "r+b").write(b"rubbish")
+            open(self.start + "/assets/sound/program.bin", "r+b").write(b"rubbish")
         if before: run(self.start, before)
         self.old = self.read(self.start)
     def read(self, folder):                       # the file; or all files of the folder with their contents
@@ -615,12 +615,13 @@ def widths():
         need(min(halves) > 0, "slot %d: half of the small picture is black: %s" % (n, halves))
     return "%d changes of width" % changes
 
+# ("hush" before a shot of the window: the first start's message stays 4.7 s of real time and lay over the bars on a quiet machine under Wine: "4:3 has something at the sides")
 def wide_view():
     """16:9 shows more at the sides, the middle and the game stay; the small pictures of states show the console's part; --parity never has it"""
     def go(name, view, *extra):
         folder = fresh("wide_" + name)
-        open(folder + "/dkc2.ini", "w").write("wide_view = %s\npixel_aspect = square\n" % view)
-        s = Script(100).do("size=398x224").at(LEVEL + 500).do("shot=%s/wide_%s.png" % (SHOTS, name), "save=1").at(60).do("quit")
+        open(folder + "/dkc2.ini", "w").write("wide_view = %s\npixel_aspect = square\nroom_end = middle\n" % view)
+        s = Script(100).do("size=398x224").at(LEVEL + 499).do("hush").at(1).do("shot=%s/wide_%s.png" % (SHOTS, name), "save=1").at(60).do("quit")
         text = run(folder, s, *extra, env={"DKC2_LEVEL": 3, "DKC2_RANDOM": 5, "DKC2_TRACE": 1}, timeout=200)
         w, h, rows = png("%s/wide_%s.png" % (SHOTS, name))
         need((w, h) == (398, 224), "%s: the window is %d x %d" % (name, w, h))
@@ -639,12 +640,12 @@ def wide_view():
     s = Script(LEVEL).key("Escape").key(*["Down"] * 4).key("Return").key(*["Down"] * 4)              # (one row more than on the title: "Retry the level")
     s.key("Right").at(5).do("shot=%s/wide_menu.png" % SHOTS).key("Escape", "Escape").at(20).do("shot=%s/wide_tv.png" % SHOTS, "quit")
     run(folder, s, env={"DKC2_LEVEL": 3, "DKC2_RANDOM": 5})
-    need(setting(folder, "wide_view") == "16:9", "the menu's row did not change it")
+    need(setting(folder, "wide_view") == "window", "the menu's row did not change it: %s" % setting(folder, "wide_view"))
     # F12 with everything that draws: the picture is 342 wide, its middle is the console's; also just after fast forward, a retry and rewinding
     shots = []
     for view in ("4:3", "16:9"):
         folder = fresh("wide_shot_" + view.replace(":", "_"))
-        open(folder + "/dkc2.ini", "w").write("wide_view = %s\nall_sprites = on\n" % view)
+        open(folder + "/dkc2.ini", "w").write("wide_view = %s\nall_sprites = on\nroom_end = middle\n" % view)
         s = Script(LEVEL + 500).key("F12").at(5).do("key+Tab").at(60).do("key-Tab").at(5).key("F12").at(5).do("key+R").at(40).do("key-R").at(5).key("F12").key("F2").at(30).key("F12").at(20).do("quit")
         text = run(folder, s, env={"DKC2_LEVEL": 3, "DKC2_RANDOM": 5, "DKC2_TRACE": 1}, timeout=200)
         need(text.count("say: Saved screenshots/") == 4, "%s: %d screenshots" % (view, text.count("say: Saved screenshots/")))
@@ -652,13 +653,88 @@ def wide_view():
     need(shots[0][0] == shots[1][0], "with fast forward, rewinding and a retry the game differs")
     for i, (narrow, broad) in enumerate(zip(shots[0][1], shots[1][1])):
         need(narrow[:2] == (256, 224) and broad[:2] == (342, 224), "screenshot %d: %s and %s" % (i, narrow[:2], broad[:2]))
-        # at the level's start (after the retry) the console's picture stands at the left edge and the counters, lines 8 to 39, keep their place in the window: other pixels there
+        # The console's picture stands in the middle of the view, always (2026-12-25; before, the view went on at the other side at a room's edge). The counters, lines 8 to 39,
+        # stand in the corners of the whole view, so where one is shown the upper 40 lines of the middle differ (325 pixels after the retry, when the lives are shown): at most
+        # 1500 such pixels, the area of the counters. That the counters are right is `tools/check_wide.py hud`; below line 40 every pixel of the middle must be the console's.
         below = [x for x in range(87) if all(b[x * 3:(x + 256) * 3] == n for n, b in zip(narrow[2][40:], broad[2][40:]))]
         need(below, "screenshot %d: the console's picture is not in the wide one" % i)
         above = min(sum(n[k * 3:k * 3 + 3] != b[(x + k) * 3:(x + k) * 3 + 3] for n, b in zip(narrow[2][:40], broad[2][:40]) for k in range(256)) for x in below)
-        need(above == 0 or (below == [0] and above < 1500), "screenshot %d: %d pixels of the middle differ, view at %s" % (i, above, below))
+        need(below == [43], "screenshot %d: the console's picture is not in the middle of the wide one but at %s" % (i, below))
+        need(above < 1500, "screenshot %d: %d pixels of the middle differ, view at %s" % (i, above, below))
         need(any(any(b[:43 * 3]) or any(b[299 * 3:]) for b in broad[2]), "screenshot %d has nothing at the sides" % i)
     return "%d frames equal" % len(a)
+
+def tall_window():
+    """in a tall window the view grows upward and downward where the level does (level 2, the hive), not where it does not (level 3, the deck); the middle and the game stay; F12 has all of it"""
+    def go(name, view, level, *extra):
+        folder = fresh("tall_" + name)
+        open(folder + "/dkc2.ini", "w").write("wide_view = %s\npixel_aspect = square\n" % view)
+        s = Script(100).do("size=512x736").at(LEVEL + 499).do("hush").at(1).do("shot=%s/tall_%s.png" % (SHOTS, name), "save=1").key("F12").at(60).do("quit")       # twice the size of 256 x 368: the window may not be narrower than 299
+        text = run(folder, s, *extra, env={"DKC2_LEVEL": level, "DKC2_RANDOM": 5, "DKC2_TRACE": 1}, timeout=200)
+        w, h, rows = png("%s/tall_%s.png" % (SHOTS, name))
+        need((w, h) == (512, 736), "%s: the window is %d x %d" % (name, w, h))
+        rows = [bytes(r[x * 3 + k] for x in range(0, 512, 2) for k in range(3)) for r in rows[::2]]
+        return text, rows[:72], rows[72:296], rows[296:], rows, data(folder + "/states/slot-1.state"), png(folder + "/screenshots/dkc2-0001.png")
+    tall, normal, parity, deck = go("on", "window", 2), go("off", "4:3", 2), go("parity", "window", 2, "--parity"), go("deck", "window", 3)
+    black = lambda part: not any(any(r) for r in part)
+    need(black(normal[1]) and black(normal[3]), "4:3 has something above or below")
+    need(black(parity[1]) and black(parity[3]) and not black(parity[2]), "--parity has something above or below")
+    lit = sum(any(r) for r in tall[4])
+    need(lit >= 240, "the tall view shows %d lines in the hive" % lit)
+    need(black(deck[1]) and black(deck[3]) and not black(deck[2]), "the tall view has something above or below on the deck, where the backdrop does not go on")
+    # the counters, lines 8 to 39 of the console's picture, go to the view's upper edge: the lines below them are compared
+    # (and the console's picture is not in the middle where the room ends above or below)
+    at = [t for t in range(145) if tall[4][t + 40:t + 224] == normal[2][40:]]
+    need(at, "the console's picture is not in the tall one")
+    need(len(tall[5]) > 100000 and tall[5][32:] == normal[5][32:], "the saved states differ")
+    a, b = checks(tall[0]), checks(normal[0])
+    need(len(a) > 1000 and a == b and pictures(tall[0]) == pictures(normal[0]), "the game differs")
+    need(tall[6][:2] == (256, 368) and normal[6][:2] == (256, 224), "the screenshots are %s and %s" % (tall[6][:2], normal[6][:2]))
+    need(tall[6][2][at[0] + 40:at[0] + 224] == normal[6][2][40:], "the screenshot's middle is not the console's picture")
+    return "%d frames equal, %d lines shown in the hive, the console's picture from line %d" % (len(a), lit, at[0])
+
+def zoom_view():
+    """"Fill the window, zoomed out": in a level that grows upward (2, the hive) more is shown in both directions at a smaller scale, never a game pixel below 3 window pixels;
+    on the deck (3), which does not grow upward, the view is the one of "Fill the window"; the game and the picture's middle stay; --parity never has it"""
+    def go(name, view, level, *extra, least=None, size="1280x720", follows="level", end="middle"):
+        folder = fresh("zoom_" + name)
+        open(folder + "/dkc2.ini", "w").write("wide_view = %s\npixel_aspect = square\nzoom_follows = %s\nroom_end = %s\n" % (view, follows, end))
+        s = Script(100).do("size=" + size).at(LEVEL + 499).do("hush").at(1).key("F12").at(60).do("quit")
+        env = {"DKC2_LEVEL": level, "DKC2_RANDOM": 5, "DKC2_TRACE": 1}
+        if least: env["DKC2_ZOOM_PIXEL"] = least
+        text = run(folder, s, *extra, env=env, timeout=200)
+        return text, png(folder + "/screenshots/dkc2-0001.png")
+    plain, fill, zoom, far = go("plain", "4:3", 2), go("fill", "window", 2), go("zoom", "zoom", 2), go("far", "zoom", 2, least=1)
+    deck, deck_fill, parity = go("deck", "zoom", 3), go("deck_fill", "window", 3), go("parity", "zoom", 2, "--parity")
+    sizes = [x[1][:2] for x in (plain, fill, zoom, far, deck, deck_fill, parity)]
+    # 1280 x 720, square pixels: the console's picture fits 3.21 times: 398 x 224. Zoomed out, at least 3 window pixels a game pixel: 427 x 240 -> 426 x 240; with 1: 640 x 360
+    need(sizes == [(256, 224), (398, 224), (426, 240), (640, 360), (398, 224), (398, 224), (256, 224)], "the pictures are %s" % sizes)
+    a = checks(plain[0])
+    need(len(a) > 1000, "only %d frames" % len(a))
+    for name, x in (("fill", fill), ("zoom", zoom), ("far", far)):
+        need(checks(x[0]) == a and pictures(x[0]) == pictures(plain[0]), "the game differs with " + name)
+        w, h, rows = x[1]
+        left, top = (w - 256) // 2, (h - 224) // 2
+        middle = [r[left * 3:(left + 256) * 3] for r in rows[top + 40:top + 224]]
+        need(middle == [bytes(r) for r in plain[1][2][40:]] or middle == plain[1][2][40:], "%s: the middle of the picture, below the counters, is not the console's" % name)
+        lit = sum(any(r) for r in rows)
+        need(lit == 224 if h == 224 else lit > 224, "%s: only %d of %d lines show something" % (name, lit, h))       # the room there is 256 lines high and goes on at one side: 232 of 240, 256 of 360; the rest is black        # (the hive's first room is 256 lines high: beyond it the view is black, zoomed out, too)
+    need(checks(deck[0]) == checks(deck_fill[0]) and deck[1] == deck_fill[1], "on the deck zoomed out is not the same as Fill the window")
+    # the variants (dkc2.ini only): the scale follows the room; the view stops at a room's end, at the sides or at all four
+    black_columns = lambda x: sum(not any(r[c * 3:c * 3 + 3] != b"\0\0\0" for r in x[1][2]) for c in range(x[1][0]))
+    black_lines = lambda x: sum(not any(r) for r in x[1][2])
+    told = []
+    for name, kw in (("room", dict(follows="room")), ("slide", dict(end="slide")), ("room_slide", dict(follows="room", end="slide")), ("room_both", dict(follows="room", end="slide_both"))):
+        x = go(name, "zoom", 2, least=1, **kw)
+        need(checks(x[0]) == a and pictures(x[0]) == pictures(plain[0]), "the game differs with " + name)
+        w, h = x[1][:2]
+        need(256 <= w <= 640 and 224 <= h <= 360, "%s: the picture is %d x %d" % (name, w, h))
+        told.append("%s %d x %d, black: %d columns, %d lines" % (name, w, h, black_columns(x), black_lines(x)))
+    told.append("level, middle %d x %d, black: %d columns, %d lines" % (far[1][0], far[1][1], black_columns(far), black_lines(far)))
+    slide, middle = go("deck_slide", "window", 3, end="slide"), deck_fill
+    need(checks(slide[0]) == checks(middle[0]) and pictures(slide[0]) == pictures(middle[0]), "the game differs on the deck with the view that stops at the room")
+    need(black_columns(slide) <= black_columns(middle), "on the deck the view that stops at the room has more black columns (%d) than the other (%d)" % (black_columns(slide), black_columns(middle)))
+    return "%d frames equal; hive %d x %d, at the furthest %d x %d; deck %d x %d as without; %s" % ((len(a),) + sizes[2] + sizes[3] + sizes[4] + ("; ".join(told),))
 
 def damaged_states():
     """cut, changed, foreign and swapped files: refused with a sentence, the running game untouched; also with a right checksum over wrong content"""
@@ -1338,6 +1414,108 @@ def sound():
     need(len(seen) == 2 and seen[1] == "on", "the device went away and did not come back: %s" % seen)
     return "; ".join(told)
 
+def timing_log():
+    """the timing log (pc/src/sdl_log.c): none while the setting is off; on, it tells what the computer is like, names the picture that was kept waiting on purpose and the
+    ones that came late after it, and names no folder; the log of the start before is kept; the menu begins one; a play is the same play with it"""
+    folder, stall = fresh("timing_log"), 70
+    s = Script(TITLE).at(200)
+    at = s.t
+    s.do("stall=%d" % stall).at(420).do("quit")
+    env = {"DKC2_SOUND_CLOCK": 0, "DKC2_DISPLAY_HZ": 60}
+    run(folder, s, real_time=True, env=env)
+    need(not [f for f in os.listdir(folder) if "log" in f], "a log although the setting is off: %s" % os.listdir(folder))
+    open(folder + "/dkc2.ini", "w").write("timing_log = on\nframe_pacing = original\n")      # lateness is against the console's clock; with the display's pace: frame_pacing
+    run(folder, s, real_time=True, env=env)
+    log = open(folder + "/dkc2-log.txt", encoding="utf-8").read()
+    for wanted in ("timing log, begun 20", "program: built ", "SDL_Delay(1) lasted", "display 1 of 1:", " Hz", "renderer software", "setting vsync off", "sound dummy, 48000 Hz", "less button delay on",
+                   "rewind on", "wide view 4:3", "the log ends"):
+        need(wanted in log, "the log lacks \"%s\":\n%s" % (wanted, log[:3000]))
+    kept = re.search(r"picture %d  frame \d+ .*?([\d.]+) of work;.* keys ([\d.]+) " % at, log)
+    need(kept and float(kept[1]) >= stall and float(kept[2]) >= stall, "picture %d was kept for %d ms, and the log says: %s" % (at, stall, re.findall(r".*  picture .*", log)[:6]))
+    late = re.search(r"picture %d  frame \d+  late: the wait ended ([\d.]+) after its time; ([\d.]+) after the picture before" % (at + 1), log)
+    need(late and float(late[1]) > stall - 20 and float(late[2]) >= stall, "picture %d came late, and the log says: %s" % (at + 1, re.findall(r".*  picture .*", log)[:6]))
+    sums = [(int(n), float(rate), int(shown), int(lates)) for n, rate, shown, lates in re.findall(r"(\d+) pictures in [\d.]+ s \(([\d.]+) a second\): shown (\d+), left out \d+, late (\d+)", log)]
+    need(len(sums) >= 3 and all(n == shown for n, _, shown, _ in sums), "summaries: %s" % sums)
+    need(sum(n for n, *_ in sums) > at + 380 and sum(l for *_, l in sums) >= 1, "summaries count %d pictures, %d late" % (sum(n for n, *_ in sums), sum(l for *_, l in sums)))
+    need(any(abs(rate - 60.0988) < 0.02 for _, rate, _, _ in sums), "no summary at the console's rate: %s" % sums)
+    need("worked out, not seen: a display with 60.00 pictures a second" in log, "the imagined display is missing")
+    private = [w for w in (folder, HERE, os.path.expanduser("~"), os.environ.get("USER") or "?", os.environ.get("LOGNAME") or "?", "players", "\\", "/home", "Users") if w in log]
+    need(not private and len(log) < 60000, "the log names %s, or is long: %d bytes" % (private, len(log)))
+    run(folder, Script(60).do("quit"), real_time=True, env=env)
+    need(data(folder + "/dkc2-log-before.txt") == log.encode() and "the log ends" in open(folder + "/dkc2-log.txt").read(), "the log of the start before was not kept")
+    menu = fresh("timing_log_menu")
+    run(menu, Script(TITLE).key("Escape").key(*["Down"] * 6).key("Return").key(*["Down"] * 5).key("Right").key("Escape", "Escape").at(330).do("quit"), env=env)
+    need(setting(menu, "timing_log") == "on" and re.search(r"\d+ pictures in", data(menu + "/dkc2-log.txt").decode()), "switched on in the menu: %s" % os.listdir(menu))
+    plays = []
+    for word in ("off", "on"):
+        f = fresh("timing_log_" + word)
+        open(f + "/dkc2.ini", "w").write("timing_log = %s\n" % word)
+        text = run(f, Script(1700).do("quit"), env={"DKC2_RANDOM": 4, "DKC2_TRACE": 1, "DKC2_LEVEL": 21}, timeout=150)
+        need(os.path.exists(f + "/dkc2-log.txt") == (word == "on"), "the log with the setting %s" % word)
+        plays.append((checks(text), pictures(text), sounds(text)))
+    need(plays[0] == plays[1] and len(plays[0][0]) > 1200 and len(plays[0][1]) > 1600, "a play with the log differs from one without: %s" % [[len(x) for x in p] for p in plays])
+    return "picture %d kept for %s ms and %d late pictures noted; %d summaries; %d frames of logic, %d pictures, %d pieces of sound equal with and without" % (
+        at, kept[2], sum(l for *_, l in sums), len(sums), len(plays[0][0]), len(plays[0][1]), len(plays[0][2]))
+
+def frame_pacing():
+    """the setting "Frame pacing" (pc/src/sdl_pace.c) with pretended displays (DKC2_DISPLAY_HZ: the program is kept waiting as vsync does): at 59.94, 60, 120 and 240 Hz the display
+    sets the pace, at 75, 144 and 165 Hz and with a vsync that does not wait the console's clock does, and the log says which and why; with the setting on "original" always the clock;
+    the game is the same game frame by frame; fast forward, freezing, single frames, rewinding and the menu work with it; which mode a display is asked for in fullscreen"""
+    def play(name, hz, ini="", ticks=1000, script=None, **env):
+        folder = fresh("pacing_" + name)
+        open(folder + "/dkc2.ini", "w").write("timing_log = on\n" + ini)
+        e = {"DKC2_SOUND_CLOCK": 0, "DKC2_DISPLAY_HZ": hz}
+        e.update(env)
+        text = run(folder, script or Script(ticks).do("quit"), real_time=True, env=e, timeout=150)
+        log = open(folder + "/dkc2-log.txt", encoding="utf-8").read()
+        rates = [float(r) for r in re.findall(r"\d+ pictures in [\d.]+ s \(([\d.]+) a second\)", log)[1:]]       # the first 5 seconds: it still measures
+        return text, log, rates, re.findall(r"steady pictures \w+\. (.*)", log)[-1]
+    def one(case):                                                                    # measures time: on a busy computer up to three tries, as in quiet_moment
+        for again in range(3):
+            try: return once(case) + (" (try %d)" % (again + 1) if again else "")
+            except Failed:
+                if again == 2: raise
+    def once(case):
+        hz, each = case
+        text, log, rates, status = play("%s" % hz, hz)
+        if each:
+            need("The display sets the pace: %.3f pictures a second" % hz in status and "vsync asked of the renderer: yes" in log, "%s Hz: %s" % (hz, status))
+            # never faster than the display; slower by up to 0.5 % counts, because on a busy computer a picture now and then misses its turn and waits for the display's next one
+            need(any(-0.3 < r - hz / each < 0.03 for r in rates), "%s Hz: the game ran at %s pictures a second" % (hz, rates))
+            need("%.2f %% slower" % (100 - hz / each / 60.0988 * 100) in status, "%s Hz: %s" % (hz, status))
+        else:
+            need("The console's clock sets the pace: the display shows %.2f pictures a second" % hz in status, "%s Hz: %s" % (hz, status))
+            need(any(abs(r - 60.0988) < 0.02 for r in rates), "%s Hz: the game ran at %s pictures a second" % (hz, rates))
+        return "%s Hz: %s" % (hz, "the display, %d for each frame" % each if each else "the clock")
+    with ThreadPoolExecutor(args.jobs) as pool: told = list(pool.map(one, [(59.94, 1), (60, 1), (75, 0), (120, 2), (144, 0), (165, 0), (240, 4)]))
+    text, log, rates, status = play("off", 60, "frame_pacing = original\n")
+    need(status == "The console's clock sets the pace: 60.0988 pictures a second." and "vsync asked of the renderer: no" in log and any(abs(r - 60.0988) < 0.02 for r in rates), "the setting off: %s, %s" % (status, rates))
+    text, log, rates, status = play("loose", 60, DKC2_DISPLAY_LOOSE=1)
+    need(("vsync does not wait" in status or "stopped holding the pictures back" in status) and all(abs(r - 60.0988) < 0.05 for r in rates), "a vsync that does not wait: %s, %s" % (status, rates))
+    text, log, rates, status = play("parity", 60, "", 1000, None, DKC2_PROFILE="parity")
+    need("The console's clock" in status and any(abs(r - 60.0988) < 0.02 for r in rates), "parity: %s, %s" % (status, rates))
+    # the same game, frame by frame
+    env = {"DKC2_RANDOM": 4, "DKC2_TRACE": 1, "DKC2_LEVEL": 21}
+    def trace(ini): return play("same_" + ini.split()[-1], 60, ini, 1750, None, **env)
+    with ThreadPoolExecutor(args.jobs) as pool: (a, la, ra, sa), (b, lb, rb, sb) = list(pool.map(trace, ("frame_pacing = display\n", "frame_pacing = original\n")))
+    need("The display sets the pace" in sa and "The console's clock" in sb, "the two plays: %s / %s" % (sa, sb))
+    same = [(checks(x), pictures(x), sounds(x)) for x in (a, b)]
+    m = [min(len(same[0][i]), len(same[1][i])) for i in range(3)]
+    need(m[0] > 1200 and m[1] > 1600 and all(same[0][i][:m[i]] == same[1][i][:m[i]] for i in range(3)), "the game with the display's pace is another game: %s" % m)
+    # everything a player does with it
+    s = Script(1560).do("key+Tab").at(60).do("key-Tab").at(30).do("memory").key("P").at(8).key("N", "N", "N", gap=7).key("P").at(30).do("random=0", "key+R").at(60).do("key-R").at(20).do("focus-").at(70).do("focus+").at(20).key("Escape").at(20).key("Escape").at(330).do("memory", "quit")
+    text, log, rates, status = play("used", 60, "", script=s, DKC2_RANDOM=4, DKC2_LEVEL=21)
+    frames = [f for _, f in memory(text)]
+    need("The display sets the pace" in status and " fast: 4" in text and "wrong 0" in text and len(frames) == 2 and frames[1] > frames[0] + 200 and "menu: closed" in text, "used: %s, frames %s\n%s" % (status, frames, text[-600:]))
+    need(abs(rates[-2] - 60) < 0.03, "after all that the game ran at %s" % rates)
+    # the mode asked for in fullscreen
+    for modes, wanted in (("165 144 120 60", "120"), ("144 60 50", "60"), ("60 120", None), ("165 144 100 75", None), ("240 144 120", None)):
+        folder = fresh("pacing_modes")
+        open(folder + "/dkc2.ini", "w").write("fullscreen = on\nfullscreen_rate = game\n")
+        asked = re.findall(r"fullscreen: the display is asked for (\d+)", run(folder, Script(30).do("quit"), env={"DKC2_DISPLAY_MODES": modes}))
+        need(asked == ([wanted] if wanted else []), "a display with %s: asked for %s" % (modes, asked))
+    return "; ".join(told) + "; %d frames of logic, %d pictures, %d pieces of sound equal with the display's pace and the console's" % tuple(m)
+
 def background():
     """focus lost: the game stands still and says so; it goes on with the focus, and with the setting off it never stops; minimised"""
     folder, seen = fresh("focus"), []
@@ -1375,9 +1553,175 @@ def state_complete():
     need("state: complete" in text, re.findall("state: .*", text)[0])
 
 
-TESTS = [first_start, first_start_quit, rom_beside_program, not_writable, ini_by_hand, settings_restart, pages_small, pages_normal, pages_large, pages_fullscreen, menu_mouse,
-         menu_pad, bindings, two_players, pad_2_plugging, presses, killed, disk_full, battery, older_state, state_complete, states_title, states_play, states_other_timing, widths, wide_view,
-         damaged_states, rewind_same, less_delay, rewind_size, pace, sound, background, as_headless,
+# ---- where the player's files are: beside the program; those of earlier versions move there ----------------------------------
+
+def tree(folder, but=()):
+    """{name in the folder: bytes; a folder's name ends in a slash}"""
+    found = {}
+    for where, folders, files in os.walk(folder):
+        inside = os.path.relpath(where, folder).replace(os.sep, "/")
+        inside = "" if inside == "." else inside + "/"
+        if inside.split("/")[0] in but: folders[:] = []; continue
+        if inside: found[inside] = None
+        for f in files:
+            if not inside and f in but: continue
+            found[inside + f] = data(os.path.join(where, f)) if not os.path.islink(os.path.join(where, f)) else "link"
+    return found
+
+def differing(a, b): return sorted(n for n in set(a) | set(b) if a.get(n, 0) != b.get(n, 0))
+
+WINDOWS = PROGRAM.endswith(".exe")
+GO_ON = Script(TITLE).key("F7").at(60).do("memory", "quit")      # loads the state that was saved before
+
+def earlier_files():
+    """-> a folder with all that an earlier version left in the system's usual place: assets, settings, battery memory, a state, and files of the player's own.
+    Made once, by the program itself, and never run in again; what the program changes by going on in a copy of it"""
+    made = os.path.join(OUT, "players", "earlier")
+    if hasattr(earlier_files, "before"): return made
+    if True:                                                     # anew in each run of the tests: the program may be another
+        folder = fresh("earlier")
+        run(folder, Script(TITLE).do("battery=5").at(60).key("F5").at(30).do("quit"))
+        need(data(folder + "/dkc2.srm") and data(folder + "/states/quick.state") and os.path.isdir(folder + "/assets"), "the program did not leave its files: %s" % os.listdir(folder))
+        os.makedirs(folder + "/screenshots"); open(folder + "/screenshots/dkc2-0001.png", "wb").write(b"a picture" * 100)
+        os.makedirs(folder + "/my own/deeper"); open(folder + "/my own/deeper/Ö 海.txt", "wb").write(b"mine")
+        open(folder + "/notes.txt", "wb").write(b"")                 # an empty file moves, too
+        os.makedirs(folder + "/empty folder")
+        for n in range(2):
+            shutil.rmtree(made + "_after%d" % n, ignore_errors=True); shutil.copytree(folder, made + "_after%d" % n)
+            earlier_files.memory = memory(run(made + "_after%d" % n, GO_ON))
+        need(earlier_files.memory, "going on in the old place: no memory")
+        earlier_files.before = tree(made)
+        earlier_files.after = tree(made + "_after0")
+        earlier_files.own = set(differing(earlier_files.after, tree(made + "_after1"))) | {"dkc2.ini"}       # files with the time in them
+    return made
+
+def places(name, earlier=True):
+    """-> the program in a folder of its own, the system's usual folder for it (filled as by an earlier version), the environment that makes it that"""
+    folder, home = fresh(name + "_program", rom=False), fresh(name + "_home", rom=False)
+    program = shutil.copy(PROGRAM, folder)
+    if WINDOWS:
+        import getpass
+        usual = os.path.join(args.wine, "drive_c/users", getpass.getuser(), "AppData/Roaming/dkc2")
+        need(not os.path.exists(usual), "there are files in %s: the test does not touch them" % usual)
+    else: usual = home + "/data/dkc2"
+    if earlier: shutil.copytree(earlier_files(), usual)
+    return folder, program, usual, {"HOME": home, "XDG_DATA_HOME": home + "/data"}
+
+def spoiled(now):
+    """names of the files from before that the program does not write when it goes on, and that are not as they were"""
+    return [n for n, d in earlier_files.before.items() if d == earlier_files.after.get(n, 0) and now.get(n, 0) != d]
+
+def beside(folder): return tree(folder, but=(os.path.basename(PROGRAM), "dkc2-moving"))
+
+def moved_whole(folder, usual, text, what, but=()):
+    """all that was in the old place is beside the program, byte for byte but for what the program writes when it goes on; the old place is gone; the game went on"""
+    now, wanted = beside(folder), earlier_files.after
+    lost = [n for n in differing(now, wanted) if (n not in earlier_files.own or n not in now) and n not in but]
+    need(not lost, "%s: beside the program these are missing or different: %s" % (what, lost[:8]))
+    need(not os.path.exists(usual), "%s: the old folder is still there with %s" % (what, os.listdir(usual)[:8] if os.path.isdir(usual) else "a file"))
+    need(not os.path.exists(folder + "/dkc2-moving"), what + ": dkc2-moving is left")
+    need(memory(text) == earlier_files.memory, "%s: the game did not go on from the battery memory and the state: memory %s, in the old place %s" % (what, memory(text), earlier_files.memory))
+
+def files_fresh():
+    """a first start with nothing from before: all files beside the program, nothing in the system's usual folder, no word about moving"""
+    folder, program, usual, env = places("files_fresh", earlier=False)
+    shutil.copy(ROM, folder + "/my game.sfc")
+    text = run(folder, Script(TITLE).do("battery=5").at(60).key("F5").at(30).do("memory", "quit"), program=program, forced=False, env=env)
+    need(memory(text) and "earlier versions" not in text, "no game, or a word about files from before:\n" + text[-600:])
+    now = beside(folder)
+    need({"assets/", "assets/contents.txt", "dkc2.ini", "dkc2.srm", "states/quick.state", "my game.sfc"} <= set(now), "beside the program: %s" % sorted(n for n in now if not n.startswith("assets/")))
+    need(not os.path.exists(usual), "something is in the usual folder: %s" % usual)
+    return "%d files beside the program" % sum(1 for n in now if not n.endswith("/"))
+
+def files_moved():
+    """files of an earlier version in the system's usual folder: they move to the program, whole, and the game goes on from them without the ROM"""
+    folder, program, usual, env = places("files_moved")
+    text = run(folder, GO_ON, program=program, forced=False, env=env)
+    need("are beside the program now" in text and "start screen" not in text, "nothing about the move, or the ROM is asked for:\n" + text[-600:])
+    moved_whole(folder, usual, text, "moved")
+    before = beside(folder)
+    text = run(folder, GO_ON, program=program, forced=False, env=env)             # the next start: nothing more to move, nothing new in the usual place
+    need("earlier versions" not in text and memory(text) == earlier_files.memory and not os.path.exists(usual), "the start after the move:\n" + text[-600:])
+    need(not spoiled(beside(folder)), "the start after the move spoiled %s" % spoiled(beside(folder))[:8])
+    return "%d files and %d folders moved, memory %s as in the old place" % (sum(1 for n, d in earlier_files.before.items() if d is not None), sum(1 for d in earlier_files.before.values() if d is None), memory(text)[0][0])
+
+def files_both():
+    """files in both places: those beside the program count, the others are left alone. A single name that is taken beside the program stays behind"""
+    folder, program, usual, env = places("files_both")
+    os.remove(usual + "/dkc2.sfc")                    # the copy of the ROM that versions before the asset files kept there is removed by a rule of its own (first_start)
+    for n in ("assets", "states"): shutil.copytree(usual + "/" + n, folder + "/" + n)
+    for n in ("dkc2.ini", "dkc2.srm"): shutil.copy(usual + "/" + n, folder)
+    open(usual + "/dkc2.srm", "wb").write(bytes(2048)); open(usual + "/only here.txt", "w").write("x")
+    old = tree(usual)
+    text = run(folder, GO_ON, program=program, forced=False, env=env)
+    need("earlier versions" not in text and memory(text) == earlier_files.memory, "both places: the files beside the program were not used:\n" + text[-600:])
+    need(tree(usual) == old, "both places: the old folder was changed: %s" % differing(tree(usual), old)[:8])
+    need(not os.path.exists(folder + "/only here.txt") and not os.path.exists(folder + "/dkc2-moving"), "both places: something was moved")
+    if WINDOWS: shutil.rmtree(usual)                  # under Wine there is one usual folder for all tests: what this test put there goes
+    folder, program, usual, env = places("files_name_taken")
+    open(folder + "/dkc2.srm", "wb").write(data(usual + "/dkc2.srm")); open(folder + "/notes.txt", "w").write("the program folder's own")
+    text = run(folder, GO_ON, program=program, forced=False, env=env)
+    need("are beside the program now, but not dkc2.srm, the game's own saves" in text and memory(text) == earlier_files.memory, "a name taken: no move, or no word about the save left behind:\n" + text[-600:])
+    need(tree(usual) == {"notes.txt": b"", "dkc2.srm": earlier_files.before["dkc2.srm"]}, "a name taken: what stayed behind: %s" % sorted(tree(usual)))
+    need(data(folder + "/notes.txt") == b"the program folder's own", "a name taken: the file beside the program was replaced")
+    lost = [n for n in differing(beside(folder), earlier_files.after) if n not in earlier_files.own and n not in ("notes.txt", "dkc2.srm")]
+    need(not lost, "a name taken: missing or different beside the program: %s" % lost[:8])
+    if WINDOWS: shutil.rmtree(usual)
+    return "the old folder untouched; with two names taken those two stay behind"
+
+def files_closed():
+    """the program's folder cannot be written: the system's usual folder as before, nothing moves. And a link in the old folder: nothing moves, said so"""
+    if WINDOWS: return "not under Wine"
+    folder, program, usual, env = places("files_closed")
+    os.remove(usual + "/dkc2.sfc")                    # as in files_both
+    os.chmod(folder, 0o555)
+    try: text = run(folder, GO_ON, program=program, forced=False, env=env)
+    finally: os.chmod(folder, 0o755)
+    need("earlier versions" not in text and memory(text) == earlier_files.memory, "a closed folder:\n" + text[-600:])
+    need(os.listdir(folder) == [os.path.basename(PROGRAM)], "a closed folder: %s" % os.listdir(folder))
+    odd = [n for n in differing(tree(usual), earlier_files.after) if n not in earlier_files.own and n != "dkc2.sfc"]
+    need(not odd, "a closed folder: the files in the usual place are not as after a start there: %s" % odd[:8])
+    folder, program, usual, env = places("files_link")
+    open(os.path.dirname(usual) + "/elsewhere.txt", "w").write("not the program's")
+    os.symlink(os.path.dirname(usual) + "/elsewhere.txt", usual + "/a link")
+    text = run(folder, GO_ON, program=program, forced=False, env=env)
+    need("could not be moved" in text and memory(text) == earlier_files.memory, "a link: not said, or the game does not go on in the old place:\n" + text[-600:])
+    need(os.listdir(folder) == [os.path.basename(PROGRAM)], "a link: beside the program: %s" % os.listdir(folder))
+    need(os.path.islink(usual + "/a link") and data(os.path.dirname(usual) + "/elsewhere.txt") == b"not the program's", "a link: it or what it points to was touched")
+    return "the usual folder is used; with a link in it nothing moves"
+
+def files_move_killed():
+    """the program killed at steps of the move, and no room at steps of it: afterwards the old set is whole or the new one is, and the next start ends with all beside the program"""
+    if WINDOWS: return "not under Wine"
+    folder, program, usual, env = places("files_steps")
+    steps = re.search(r"folder: moved in (\d+) steps", run(folder, GO_ON, program=program, forced=False, env=env))
+    need(steps, "the program does not say how many steps the move had")
+    steps, old, new = int(steps[1]), 0, 0
+    r = random.Random(5)
+    for n in sorted({1, 2, 3, steps - 60, steps - 31, steps - 30, steps - 29, steps - 16, steps - 15, steps - 14, steps - 2, steps - 1, steps} | set(r.sample(range(4, steps), 12))):
+        folder, program, usual, env = places("files_killed")
+        run(folder, GO_ON, program=program, forced=False, env=dict(env, DKC2_MOVE_STOP=n), code=9)
+        old_whole = os.path.isdir(usual) and tree(usual) == earlier_files.before
+        new_whole = beside(folder) == earlier_files.before
+        need(old_whole or new_whole, "killed at step %d of %d: neither set is whole. Old: %s; new: %s" % (n, steps, differing(tree(usual) if os.path.isdir(usual) else {}, earlier_files.before)[:5], differing(beside(folder), earlier_files.before)[:5]))
+        old += old_whole; new += not old_whole
+        moved_whole(folder, usual, run(folder, GO_ON, program=program, forced=False, env=env), "the start after a kill at step %d of %d" % (n, steps))
+    full = sorted({1, 2, steps // 3} | set(r.sample(range(3, steps // 3), 3)))
+    for n in full:
+        folder, program, usual, env = places("files_full")
+        text = run(folder, GO_ON, program=program, forced=False, env=dict(env, DKC2_MOVE_FULL=n))
+        need("could not be moved" in text and memory(text) == earlier_files.memory, "no room at step %d: not said, or the game does not go on in the old place:\n%s" % (n, text[-600:]))
+        need(os.listdir(folder) == [os.path.basename(PROGRAM)], "no room at step %d: left beside the program: %s" % (n, os.listdir(folder)))
+        # dkc2.sfc: a start in the usual folder removes the copy of the ROM that versions before the asset files kept there (remove_old_copy in sdl_main.c; first_start)
+        odd = [x for x in differing(tree(usual), earlier_files.after) if x not in earlier_files.own and x != "dkc2.sfc"]
+        need(not odd, "no room at step %d: the old files are not whole: %s" % (n, odd[:8]))
+        moved_whole(folder, usual, run(folder, GO_ON, program=program, forced=False, env=env), "the start after no room at step %d" % n, but=("dkc2.sfc", "dkc2.srm.bak"))     # the start in the old place made a copy of the battery memory
+    return "%d steps; killed at %d of them: %d times the old set was whole, %d times the new one; no room at %d steps: all stays in the old place" % (steps, old + new, old, new, len(full))
+
+
+TESTS = [first_start, first_start_quit, rom_beside_program, files_fresh, files_moved, files_both, files_closed, files_move_killed, not_writable, ini_by_hand, settings_restart, pages_small, pages_normal, pages_large, pages_fullscreen, menu_mouse,
+         menu_pad, bindings, two_players, pad_2_plugging, presses, killed, disk_full, battery, older_state, state_complete, states_title, states_play, states_other_timing, widths, wide_view, zoom_view, tall_window,
+         damaged_states, rewind_same, less_delay, rewind_size, pace, sound, timing_log, frame_pacing, background, as_headless,
          screenshot, tv_look, autosave, autosave_killed, go_on, freeze, controllers, screen_saver, window_place, new_keys, all_together, older_program,
          fast_forward, retry, rumble, volumes, all_sprites, play_together]
 

@@ -10,6 +10,7 @@
 #define getcwd _getcwd
 #else
 #include <dirent.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
@@ -41,10 +42,187 @@ static bool has(const char *folder, const char *name) {
     snprintf(path, sizeof path, "%s%s", folder, name);
     return file_exists(path) || folder_is_there(path);
 }
-static bool used_beside_program(void) { return has(program_folder, "dkc2.ini") || has(program_folder, "assets/contents.txt"); }
+static bool used_beside_program(void) {
+    return has(program_folder, "dkc2.ini") || has(program_folder, "assets/contents.txt") || has(program_folder, "states") || has(program_folder, "dkc2.srm.bak");
+}
 static bool used_by_user(void) {
     return has(user_folder, "dkc2.ini") || has(user_folder, "dkc2.srm") || has(user_folder, "dkc2.srm.bak") || has(user_folder, "dkc2.sfc") || has(user_folder, "states") || has(user_folder, "assets");
 }
+
+/* ---- the files of earlier versions come to the program ----
+ * Versions until 2026-12-25 kept the player's files in the system's usual folder once they had been there. Now they belong beside the program, so what is there
+ * moves over, once and whole: everything is copied into dkc2-moving/files beside the program and compared with what it was copied from; the file
+ * dkc2-moving/complete, with the names, says that the copy is whole; then each thing gets its name beside the program (a rename: there or not there), the old
+ * ones go, and dkc2-moving goes last. A start that finds dkc2-moving without `complete` throws the copy away and begins again; one that finds it with
+ * `complete` goes on where the last one stopped. So at every moment one of the two sets is whole, and the program knows which.
+ * Nothing beside the program is ever replaced: a thing whose name is taken there stays where it was. Links and other things that are neither files nor
+ * folders are not followed: with one of them in the old folder nothing moves at all. */
+enum { NOTHING, A_FILE, A_FOLDER, OTHER };
+static int move_step, move_stop, move_full;            /* for the tests: DKC2_MOVE_STOP=n ends the program at the n-th step, DKC2_MOVE_FULL=n has no room from the n-th on */
+static void step(void) { if (++move_step == move_stop) _exit(9); }
+#ifdef _WIN32
+static int kind_of(const char *path) {
+    DWORD a = GetFileAttributesW(file_wide(path, 0));
+    return a == INVALID_FILE_ATTRIBUTES ? NOTHING : a & FILE_ATTRIBUTE_REPARSE_POINT ? OTHER : a & FILE_ATTRIBUTE_DIRECTORY ? A_FOLDER : A_FILE;
+}
+#else
+static int kind_of(const char *path) { struct stat s; return lstat(path, &s) ? NOTHING : S_ISREG(s.st_mode) ? A_FILE : S_ISDIR(s.st_mode) ? A_FOLDER : OTHER; }
+#endif
+/* the names in a folder, one after the other in `names` with a 0 behind each and one more at the end; NULL = cannot be read */
+static char *names_in(const char *folder) {
+    size_t size = 0, room = 4096;
+    char *names = malloc(room);
+    bool ok = names != NULL;
+#ifdef _WIN32
+    char pattern[1300], name[MAX_PATH * 3];
+    WIN32_FIND_DATAW e;
+    snprintf(pattern, sizeof pattern, "%s/*", folder);
+    HANDLE d = FindFirstFileW(file_wide(pattern, 0), &e);
+    if (d == INVALID_HANDLE_VALUE) { free(names); return NULL; }
+    do {
+        if (!WideCharToMultiByte(CP_UTF8, 0, e.cFileName, -1, name, sizeof name, NULL, NULL)) { ok = false; break; }
+#else
+    DIR *d = opendir(folder);
+    if (!d) { free(names); return NULL; }
+    for (struct dirent *e; ok && (e = readdir(d)); ) {
+        const char *name = e->d_name;
+#endif
+        size_t n = strlen(name) + 1;
+        if (!strcmp(name, ".") || !strcmp(name, "..")) continue;
+        if (size + n + 1 > room) { char *more = realloc(names, room = (room + n) * 2); if (!more) { ok = false; break; } names = more; }
+        memcpy(names + size, name, n);
+        size += n;
+#ifdef _WIN32
+    } while (FindNextFileW(d, &e));
+    FindClose(d);
+#else
+    }
+    closedir(d);
+#endif
+    if (!ok) { free(names); return NULL; }
+    names[size] = 0;
+    return names;
+}
+static bool same_files(const char *one, const char *other) {
+    static char a[1 << 16], b[1 << 16];
+    FILE *f = file_open(one, "rb"), *g = file_open(other, "rb");
+    bool same = f && g;
+    for (size_t n = 1; same && n; ) {
+        n = fread(a, 1, sizeof a, f);
+        same = fread(b, 1, sizeof b, g) == n && !memcmp(a, b, n) && !ferror(f) && !ferror(g);
+    }
+    if (f) fclose(f);
+    if (g) fclose(g);
+    return same;
+}
+static bool copy_file(const char *from, const char *to) {
+    static char part[1 << 16];
+    FILE *f = file_open(from, "rb"), *g = f && !(move_full && move_step + 1 >= move_full) ? file_open(to, "wb") : NULL;
+    bool ok = f && g;
+    for (size_t n = 1; ok && n; ) {
+        n = fread(part, 1, sizeof part, f);
+        ok = !ferror(f) && fwrite(part, 1, n, g) == n;
+    }
+    if (f) fclose(f);
+    if (g) ok = !fclose(g) && ok;
+    return ok && file_to_disk(to) && same_files(from, to);       /* read again from the disk: what is there is what was meant */
+}
+static bool copy_tree(const char *from, const char *to) {
+    char *names = names_in(from), a[1300], b[1300];
+    bool ok = names != NULL;
+    folder_create(to);
+    for (const char *name = names; ok && *name; name += strlen(name) + 1) {
+        if (snprintf(a, sizeof a, "%s/%s", from, name) >= (int)sizeof a || snprintf(b, sizeof b, "%s/%s", to, name) >= (int)sizeof b) { ok = false; break; }
+        int kind = kind_of(a);
+        ok = kind == A_FILE ? copy_file(a, b) : kind == A_FOLDER && copy_tree(a, b);
+        step();
+    }
+    free(names);
+    return ok;
+}
+static void remove_tree(const char *path) {           /* a link goes as a link: what it points to is not touched */
+    char *names = kind_of(path) == A_FOLDER ? names_in(path) : NULL, inside[1300];
+    for (const char *name = names; name && *name; name += strlen(name) + 1)
+        if (snprintf(inside, sizeof inside, "%s/%s", path, name) < (int)sizeof inside) remove_tree(inside);
+    free(names);
+    if (kind_of(path) == A_FOLDER) folder_remove(path); else file_remove(path);
+}
+/* -> false: there are files from before and they could not be moved (no room, a link among them, a file that cannot be read) */
+static bool move_to_program(void) {
+    char moving[1100], files[1200], complete[1200], from[1300], to[1300], staged[1300];
+    size_t size = 0;
+    move_stop = getenv("DKC2_MOVE_STOP") ? atoi(getenv("DKC2_MOVE_STOP")) : 0;
+    move_full = getenv("DKC2_MOVE_FULL") ? atoi(getenv("DKC2_MOVE_FULL")) : 0;
+    snprintf(moving, sizeof moving, "%sdkc2-moving", program_folder);
+    snprintf(files, sizeof files, "%s/files", moving);
+    snprintf(complete, sizeof complete, "%s/complete", moving);
+    char *list = file_exists(complete) ? player_read(complete, 1 << 20, &size) : NULL;
+    if (!list) {
+        if (kind_of(moving) != NOTHING) remove_tree(moving);                    /* a copy that did not get to its end */
+        if (used_beside_program() || !used_by_user()) return true;              /* files in both places: those beside the program count, the others are left alone */
+        char *names = names_in(user_folder), *wanted = NULL;
+        bool ok = names != NULL;
+        for (const char *name = names; ok && *name; name += strlen(name) + 1) size += strlen(name) + 1;
+        ok = ok && (wanted = malloc(size + 1));
+        size = 0;
+        folder_create(moving);
+        folder_create(files);
+        for (const char *name = names; ok && *name; name += strlen(name) + 1) {
+            snprintf(from, sizeof from, "%s%s", user_folder, name);
+            snprintf(to, sizeof to, "%s%s", program_folder, name);
+            snprintf(staged, sizeof staged, "%s/%s", files, name);
+            int kind = kind_of(from);
+            if (kind_of(to) != NOTHING) continue;                               /* the name is taken beside the program: this one stays where it is */
+            ok = kind == A_FILE ? copy_file(from, staged) : kind == A_FOLDER && copy_tree(from, staged);
+            size += (size_t)sprintf(wanted + size, "%s\n", name);
+            step();
+        }
+        free(names);
+        folder_to_disk(moving);
+        ok = ok && !(move_full && move_step + 1 >= move_full) && (!size || player_write(complete, wanted, size));
+        free(wanted);
+        step();
+        if (ok && !size) {                            /* every name is taken beside the program: nothing to move */
+            remove_tree(moving);
+            if (has(user_folder, "dkc2.srm")) say("The saves of an earlier version are still in %s: a dkc2.srm was beside the program already, and that one is used", user_folder);
+            return true;
+        }
+        if (!ok || !(list = player_read(complete, 1 << 20, &size))) {           /* no room, a link, a file that cannot be read: all stays as it was */
+            remove_tree(moving);
+            say("Your files from earlier versions could not be moved to the program. They are still in %s", user_folder);
+            return false;
+        }
+    }
+    for (size_t i = 0; i < size; i++) if (list[i] == '\n') list[i] = 0;
+    for (const char *name = list; name < list + size; name += strlen(name) + 1) {              /* first all names, so that the old set is whole until the new one is */
+        snprintf(to, sizeof to, "%s%s", program_folder, name);
+        snprintf(staged, sizeof staged, "%s/%s", files, name);
+        if (kind_of(staged) != NOTHING && kind_of(to) == NOTHING) folder_rename(staged, to);
+        step();
+    }
+    folder_to_disk(program_folder);
+    for (const char *name = list; name < list + size; name += strlen(name) + 1) {
+        snprintf(from, sizeof from, "%s%s", user_folder, name);
+        snprintf(to, sizeof to, "%s%s", program_folder, name);
+        snprintf(staged, sizeof staged, "%s/%s", files, name);
+        if (kind_of(staged) == NOTHING && kind_of(to) != NOTHING) remove_tree(from);            /* it got its name beside the program; else the old one stays */
+        step();
+    }
+    free(list);
+    file_remove(complete);
+    remove_tree(moving);
+    if (getenv("DKC2_LOG")) { printf("folder: moved in %d steps\n", move_step); fflush(stdout); }
+    char *stayed = names_in(user_folder);             /* what did not move because its name is taken here: the player must hear of it, a save above all */
+    if (stayed && *stayed) {
+        bool save = false;
+        for (const char *name = stayed; *name; name += strlen(name) + 1) if (!strcmp(name, "dkc2.srm")) save = true;
+        say("Your files from earlier versions are beside the program now, but not %s: a file of that name was here already. The old one is still in %s",
+            save ? "dkc2.srm, the game's own saves" : stayed, user_folder);
+    } else say("Your files from earlier versions are beside the program now: %s", program_folder);
+    free(stayed);
+    return true;
+}
+
 bool files_choose_folder(const char *forced) {
     char *base = SDL_GetBasePath();
     if (base) snprintf(program_folder, sizeof program_folder, "%s", base);
@@ -59,13 +237,14 @@ bool files_choose_folder(const char *forced) {
         snprintf(player_folder, sizeof player_folder, "%s%s%s", here, forced, n && forced[n - 1] != '/' && forced[n - 1] != '\\' ? "/" : "");
         return writable(player_folder);
     }
-    /* Beside the program, if one can write there; else the system's usual place. Versions until 2026-12-24 always took the usual place: whoever has files
-     * there keeps them there, saves and all. Nothing is ever moved from one to the other. */
+    /* Beside the program, if one can write there, whether or not there are files from before in the system's usual place: those move over (above). Only a
+     * program in a folder that cannot be written keeps its files in the usual place. */
     char *own = SDL_GetPrefPath("", "dkc2");          /* makes it */
     snprintf(user_folder, sizeof user_folder, "%s", own ? own : "");
     SDL_free(own);
     bool beside = *program_folder && writable(program_folder);
-    if (beside && (!*user_folder || used_beside_program() || !used_by_user())) {
+    if (beside && *user_folder && strcmp(user_folder, program_folder) && !move_to_program()) beside = false;      /* this once the old place, with all that is there */
+    if (beside) {
         strcpy(player_folder, program_folder);
         if (*user_folder) folder_remove(user_folder);  /* goes only if it is empty: it was made just now */
         return true;

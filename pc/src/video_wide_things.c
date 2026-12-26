@@ -15,14 +15,16 @@ enum { TYPE = 0, DEPTH = 2, X = 6, Y = 10, ATTR = 0x12, DRAWN = 0x18, FRAME = 0x
 enum { OWN_TILES = 0x2C4, PICTURES = 0x3C8000, PICTURES_END = 4 * 3456, MIRRORED = 0x4000, UPSIDE_DOWN = 0x8000 };
 enum { ENTRIES = 512, STATES = 0x7A12 };
 
-typedef struct { uint16_t pic, attr; int x, y, depth; uint32_t shared; const uint16_t *rgb; int plain; } Thing;        /* x, y: the console's picture; shared: where the type's tiles are in ROM;
+typedef struct { uint16_t pic, attr; int x, y, depth; uint32_t shared; const uint16_t *rgb; int plain, where; } Thing;        /* x, y: the console's picture; shared: where the type's tiles are in ROM;
                                                                                                            rgb NULL: the colours that are in the console now; plain: never mirrored */
 typedef struct { int16_t x, y; uint8_t part_x, part_y; } Way;     /* how it has moved lately, 1/256 pixel per frame */
 typedef struct { uint8_t alive, blocked, ghost, seen, stood, turns; int16_t x, y; Way way; uint16_t pic, attr; uint16_t rgb[16]; } Note;
-typedef struct { uint16_t type, place, pic, attr; int16_t x, y; Way way; uint8_t still, seen, stale; uint16_t frame; uint16_t rgb[16]; } SlotNote;
+typedef struct { uint16_t type, place, pic, attr; int16_t x, y; Way way; uint8_t still, seen, stale; uint16_t frame; uint16_t rgb[16];
+                 uint8_t on_screen, age; int16_t start_dx, start_dy; } SlotNote;       /* the last line: since when it has a place on the screen, and where it would have stood then (place_fixed) */
 enum { CHILDREN = 16 };
 static struct {
     int level;
+    unsigned long frames;                       /* since the notes began */
     Note entry[ENTRIES];                        /* by its number in the level's list, from 1 */
     SlotNote slot[SLOTS], child[CHILDREN];      /* objects as they were in the frame before; things without an entry that stay in the view after their end */
 } notes = {.level = -1};
@@ -30,18 +32,27 @@ void things_restart(void) { memset(&notes, 0, sizeof notes); notes.level = -1; }
 
 /* ---- pieces of 8 x 8 ---- */
 enum { PIECES = 2048, THINGS = 160 };
+/* Where a thing's parts are wanted. The game puts a thing into the sprite table if its place is at most 48 pixels beside the picture and 144 lines above or 160 below it, and of such a
+ * thing every sprite whose upper edge is 16 lines above the picture to its last line. Those the view takes from the table (line_sprites), all others are made here:
+ *   BESIDE    not in the table because of its x: every part, but not in the console's picture
+ *   BEYOND    not in the table because of its y: the same, but only in the lines above and below the console's picture (in its lines the game would not draw it either)
+ *   IN_TABLE  in the table: only the sprites the game has left out, which lie above or below the console's picture */
+enum { BESIDE, BEYOND, IN_TABLE };
+static int beyond_rows(int y) { return y < 0 || y >= VIDEO_H_LINES; }
 Piece pieces[PIECES];
-int16_t line_piece[VIDEO_H_LINES][LINE_PIECES];
-int line_pieces[VIDEO_H_LINES];
+int16_t line_piece[ALL_LINES][LINE_PIECES];
+int line_pieces[ALL_LINES];
 static int piece_count;
-static void add_piece(Piece p)
+static void add_piece(Piece p, int where)
 {
-    if (piece_count == PIECES || p.x <= view_l - 8 || p.x >= view_r || (p.x >= 0 && p.x <= 248)) return;
-    int first = p.y < 0 ? 0 : p.y, last = p.y + 7 < VIDEO_H_LINES ? p.y + 7 : VIDEO_H_LINES - 1;
-    if (first > last) return;
-    pieces[piece_count] = p;
-    for (int y = first; y <= last; y++) if (line_pieces[y] < LINE_PIECES) line_piece[y][line_pieces[y]++] = (int16_t)piece_count;
-    piece_count++;
+    if (piece_count == PIECES || p.x <= view_l - 8 || p.x >= view_r) return;
+    int inside = p.x >= 0 && p.x <= 248, first = p.y < view_t ? view_t : p.y, last = p.y + 7 < view_b ? p.y + 7 : view_b - 1, any = 0;
+    for (int y = first; y <= last; y++) {
+        if (beyond_rows(y) ? 0 : inside || where != BESIDE) continue;
+        if (line_pieces[ROW(y)] < LINE_PIECES) line_piece[ROW(y)][line_pieces[ROW(y)]++] = (int16_t)piece_count;
+        any = 1;
+    }
+    if (any) pieces[piece_count++] = p;
 }
 
 /* a picture as $B59F40 draws it (c/level_sprites.c), but wherever it is */
@@ -60,13 +71,14 @@ static void add_picture(const Thing *t)
         if (i == large) { tile = small_tile; if (mirrored) dx += 8; if (down) dy += 8; }
         if (i == large + small) tile = small2_tile;
         int x = (ROM8(at) ^ (mirrored ? 255 : 0)) + dx, y = (ROM8(at + 1) ^ (down ? 255 : 0)) + dy;
+        if (t->where == IN_TABLE && y >= -16 && y < VIDEO_H_LINES) { if (big) { tile += 2; if (tile & 0x10) tile += 0x10; } else tile++; continue; }     /* the game has drawn it */
         for (int row = 0; row <= big; row++) for (int column = 0; column <= big; column++) {
             int n = tile + (p.flip_y ? big - row : row) * 16 + (p.flip_x ? big - column : column);
             p.x = (int16_t)(x + column * 8); p.y = (int16_t)(y + row * 8);
             if (p.live) p.tile = (base + ((unsigned)((t->attr & 0x1FF) + n) & 0x1FF) * 16) & 0x7FFF;
             else if (!own) p.tile = t->shared + (uint32_t)n * 32;
             else p.tile = tiles + (uint32_t)(n < first_tiles ? n : first_tiles + n - second_at) * 32;
-            add_piece(p);
+            add_piece(p, t->where);
         }
         if (big) { tile += 2; if (tile & 0x10) tile += 0x10; } else tile++;
     }
@@ -83,7 +95,7 @@ static void note_shown(int kind, int n, uint16_t type, uint16_t pic, uint16_t at
 }
 static void add_thing(Thing t)
 {
-    if (!is_picture(t.pic) || thing_count == THINGS || t.x < view_l - 128 || t.x > view_r + 128 || t.y < -0x90 - 64 || t.y > 0xA0 + 64) return;
+    if (!is_picture(t.pic) || thing_count == THINGS || t.x < view_l - 128 || t.x > view_r + 128 || t.y < view_t - 0x90 - 64 || t.y > view_b - VIDEO_H_LINES + 0xA0 + 64) return;
     t.depth += ROM8(PICTURES + 3 + t.pic);
     int i = thing_count++;                      /* large = in front, first */
     for (; i && thing[i - 1].depth < t.depth; i--) thing[i] = thing[i - 1];
@@ -93,14 +105,16 @@ static void add_thing(Thing t)
 /* ---- the sprite table: whose are they? ---- */
 /* start_sprites() ($80F35B) fills it in this order: counters, the objects of SpriteList, bananas, late objects; a water level adds bubbles. What the objects give is worked out once more and
  * looked for; what is in front of it are the counters. */
-uint8_t oam_fixed[128];
-typedef struct { uint8_t x, y, high; uint16_t attr; uint8_t fixed; } Entry;
+uint8_t oam_fixed[128], oam_owner[128], oam_real[128], fixed_lands[VIDEO_H_LINES];
+int16_t oam_dx[128], oam_dy[128];
+typedef struct { uint8_t x, y, high; uint16_t attr; uint8_t fixed, owner; } Entry;
+static int want_owner;
 static Entry want[160];
 static int wanted;
 static void want_sprite(uint16_t x, uint16_t y, uint16_t attr, int large, int fixed)
 {
     if (y >= 0xF0 || wanted == 160) return;
-    want[wanted++] = (Entry){(uint8_t)x, (uint8_t)(y - 0x10), (uint8_t)(large ? (x >= 0x100 ? 3 : 2) : x >> 8 & 1), attr, (uint8_t)fixed};
+    want[wanted++] = (Entry){(uint8_t)x, (uint8_t)(y - 0x10), (uint8_t)(large ? (x >= 0x100 ? 3 : 2) : x >> 8 & 1), attr, (uint8_t)fixed, (uint8_t)(fixed ? want_owner : OWNER_NONE)};
 }
 static void want_picture(uint16_t pic, uint16_t attr, uint16_t x, uint16_t y, uint16_t flips, int fixed)
 {
@@ -139,10 +153,110 @@ static int is_bubble(uint16_t attr)             /* the list of draw_bubbles(), c
     for (int i = 0; i < 8; i++) if (attr && attr == M16(BUBBLES + 2 * i)) return 1;
     return 0;
 }
+/* Bananas on their way to the counter (c/map_bananas.c, draw_flying): places on the screen, drawn behind the objects' sprites. Each begins where it was taken and is at 8, 8 after 32 frames;
+ * its speed tells where it began. In the view it ends where the counter stands: it is shifted by as much of the counter's shift as it has gone of its way. */
+enum { FLYING_LAST = 0x1D632, FLYING_X = 0x1D634, FLYING_X_SPEED = 0x1D674, FLYING_Y = 0x1D6B4, FLYING_Y_SPEED = 0x1D6F4, FLYING_MOST = 0x40, COUNTER_AT = 8 };
+static int part_of_shift(int shift, int at, int speed)
+{
+    int from = (0x40 - (int16_t)speed) / 8;     /* speed_to_counter(): $40 - 8 * place */
+    if (from == COUNTER_AT) return shift;
+    double gone = (double)(from - at) / (from - COUNTER_AT);
+    return (int)lround(shift * (gone < 0 ? 0 : gone > 1 ? 1 : gone));
+}
+static void mark_flying_bananas(int from)
+{
+    unsigned last = M16(FLYING_LAST), look = M16(0x0D2C), tile = (((wFrameCounter & 0x0E) + (look & 0xFF)) & 0xFF) | ((look >> 8 | 0x30) << 8);
+    uint8_t taken[FLYING_MOST / 2] = {0};
+    if (last >= FLYING_MOST || last & 1) return;
+    for (int k = from; k < 128; k++) {
+        if (M8(0x201 + k * 4) >= 0xF0 || M16(0x202 + k * 4) != tile || oam_fixed[k]) continue;
+        for (unsigned i = 0; i <= last; i += 2) {
+            if (taken[i / 2] || M8(0x200 + k * 4) != M8(FLYING_X + i + 1) || M8(0x201 + k * 4) != M8(FLYING_Y + i + 1)) continue;
+            taken[i / 2] = oam_fixed[k] = 1; oam_owner[k] = OWNER_BANANA;
+            oam_dx[k] = (int16_t)part_of_shift(hud_l, M8(FLYING_X + i + 1), M16(FLYING_X_SPEED + i));
+            oam_dy[k] = (int16_t)part_of_shift(hud_t, M8(FLYING_Y + i + 1), M16(FLYING_Y_SPEED + i));
+            break;
+        }
+    }
+}
+
+/* ---- where the counters stand in the view ----
+ * The console puts them near the edges of its picture. In the view each keeps its distance to the edge it is nearest to: what stands in the left quarter of the console's picture to the
+ * left edge of what is shown, in the right quarter to the right edge, the same with top and bottom; between the quarters the shift goes evenly from one to the other, so the middle stays
+ * the middle and something that flies across does not jump. Sprites that touch are one piece and move together, by the piece's middle. An object that gets a place on the screen (a coin
+ * on its way to its counter) begins where it is and takes 24 frames to come to its shifted place. */
+static int shift_of(int at, int size, int low, int high)    /* low, high: by how much the two edges lie outside the console's picture */
+{
+    int a = size / 4, b = size - a;
+    return at <= a ? low : at >= b ? high : low + (high - low) * (at - a) / (b - a);
+}
+typedef struct { int l, r, t, b; } Box;
+static Box sprite_box(int i)
+{
+    int high = M8(0x400 + i / 4) >> i % 4 * 2 & 3, x = M8(0x200 + i * 4) - (high & 1 ? 256 : 0), y = M8(0x201 + i * 4), size = high & 2 ? 16 : 8;
+    if (y >= 0xE0) y -= 256;
+    return (Box){x, x + size, y, y + size};
+}
+static void place_fixed(void)
+{
+    enum { GAP = 8, FADE = 24 };
+    static int piece[128];
+    static Box box[128];
+    int moved = hud_l || hud_r != 256 || hud_t || hud_b != VIDEO_H_LINES, old = wide_fault == FAULT_HUD;
+    for (int i = 0; i < 128; i++) {             /* pieces: an object's sprites; of the others those that touch */
+        if (!oam_fixed[i] || oam_owner[i] == OWNER_BANANA) continue;
+        oam_dx[i] = oam_dy[i] = 0;
+        if (M8(0x201 + i * 4) >= 0xF0 && M8(0x201 + i * 4) < 0xF1) { piece[i] = -1; continue; }         /* not seen */
+        piece[i] = i; box[i] = sprite_box(i);
+    }
+    for (int again = 1; again; ) {
+        again = 0;
+        for (int i = 0; i < 128; i++) if (oam_fixed[i] && oam_owner[i] != OWNER_BANANA && piece[i] >= 0) for (int k = 0; k < i; k++) {
+            if (!oam_fixed[k] || oam_owner[k] == OWNER_BANANA || piece[k] < 0 || piece[k] == piece[i] || oam_owner[k] != oam_owner[i]) continue;
+            if (oam_owner[i] == OWNER_NONE && (box[i].l > box[k].r + GAP || box[k].l > box[i].r + GAP || box[i].t > box[k].b + GAP || box[k].t > box[i].b + GAP)) continue;
+            int from = piece[i] > piece[k] ? piece[i] : piece[k], to = piece[i] < piece[k] ? piece[i] : piece[k];
+            for (int j = 0; j < 128; j++) if (oam_fixed[j] && piece[j] == from) piece[j] = to;
+            again = 1;
+        }
+    }
+    for (int i = 0; i < 128; i++) {
+        if (!oam_fixed[i] || oam_owner[i] == OWNER_BANANA || piece[i] != i) continue;
+        Box all = box[i];
+        for (int j = i + 1; j < 128; j++) if (oam_fixed[j] && oam_owner[j] != OWNER_BANANA && piece[j] == i) {
+            if (box[j].l < all.l) all.l = box[j].l;
+            if (box[j].r > all.r) all.r = box[j].r;
+            if (box[j].t < all.t) all.t = box[j].t;
+            if (box[j].b > all.b) all.b = box[j].b;
+        }
+        int dx = shift_of((all.l + all.r) / 2, 256, hud_l, hud_r - 256), dy = shift_of((all.t + all.b) / 2, VIDEO_H_LINES, hud_t, hud_b - VIDEO_H_LINES);
+        if (oam_owner[i] != OWNER_NONE) {
+            SlotNote *q = &notes.slot[oam_owner[i] - 1];
+            if (!q->on_screen) { q->on_screen = 1; q->age = notes.frames ? 0 : FADE; q->start_dx = (int16_t)dx; q->start_dy = (int16_t)dy; }
+            dx -= q->start_dx * (FADE - q->age) / FADE; dy -= q->start_dy * (FADE - q->age) / FADE;
+            q->on_screen = 2;                   /* seen in this frame */
+        }
+        if (old) { dx = view_l + wide_x; dy = 0; }
+        for (int j = i; j < 128; j++) if (oam_fixed[j] && oam_owner[j] != OWNER_BANANA && piece[j] == i) { oam_dx[j] = (int16_t)dx; oam_dy[j] = (int16_t)dy; }
+    }
+    for (int i = 0; i < SLOTS; i++) {
+        SlotNote *q = &notes.slot[i];
+        if (q->on_screen == 2) { q->on_screen = 1; if (q->age < FADE) q->age++; } else q->on_screen = 0;
+    }
+    if (!moved) { memset(oam_dx, 0, sizeof oam_dx); memset(oam_dy, 0, sizeof oam_dy); }
+    if (old) for (int i = 0; i < 128; i++) if (oam_fixed[i]) { oam_dx[i] = (int16_t)(view_l + wide_x); oam_dy[i] = 0; }
+    memset(fixed_lands, 0, sizeof fixed_lands);
+    for (int i = 0; i < 128; i++) if (oam_fixed[i] && (oam_dx[i] || oam_dy[i] || wide_mark_all) && M8(0x201 + i * 4) != 0xF0) {
+        Box b = sprite_box(i);
+        for (int y = b.t + oam_dy[i]; y < b.b + oam_dy[i]; y++) if (y >= 0 && y < VIDEO_H_LINES) fixed_lands[y] = 1;
+    }
+}
+
 static void mark_fixed_sprites(void)
 {
     enum { SPRITE_LIST = 0x16FE, LATE = 0x0638 };
     memset(oam_fixed, 0, sizeof oam_fixed);
+    memset(oam_owner, 0, sizeof oam_owner);
+    memset(oam_real, 0, sizeof oam_real);
     wanted = 0;
     for (int i = 0; i < 25; i++) {
         uint16_t o = M16(SPRITE_LIST + 2 * i), pic, mode;
@@ -162,6 +276,7 @@ static void mark_fixed_sprites(void)
             x = (uint16_t)(sum - (uint32_t)wCameraX - (sum <= 0xFFFF));
             if ((uint16_t)(x + 0x30) >= 0x160) continue;
         }
+        want_owner = o >= OBJECTS ? 1 + (o - OBJECTS) / OBJECT : OWNER_NONE;
         want_picture(pic, attr, (uint16_t)(x - (attr & MIRRORED ? 0x8F : 0x80)), (uint16_t)(y + (attr & UPSIDE_DOWN ? 1 : 0x10)), attr, fixed);
     }
     int k = 0;
@@ -179,16 +294,18 @@ static void mark_fixed_sprites(void)
     }
     wide_counts.oam_known++;
     memset(oam_fixed, 1, (size_t)k);
-    for (int i = 0; i < wanted; i++) oam_fixed[k + i] = want[i].fixed;
+    for (int i = 0; i < wanted; i++) { oam_fixed[k + i] = want[i].fixed; oam_owner[k + i] = want[i].owner; oam_real[k + i] = 1; }
     int end = k + wanted, late = M16(LATE);
+    mark_flying_bananas(end);
     if (late > 16) return;
     for (int i = late; i >= 2; i -= 2) {
         uint16_t o = M16(LATE + i), pic;
         if ((M16(o + ATTR) & 0x3000) != 0x3000) continue;       /* behind the scenery, so part of it: fireworks ($250), the sun ($12C) */
         if (!is_object(o) || (M16(o + MODE) & 0x1000) || !is_picture(pic = M16(o + DRAWN))) continue;      /* those with a place in the level are not asked for */
         wanted = 0;
+        want_owner = o >= OBJECTS ? 1 + (o - OBJECTS) / OBJECT : OWNER_NONE;
         want_picture(pic, M16(o + ATTR), (uint16_t)(M16(o + X) - 0x80), (uint16_t)(M16(o + Y) - 0x70), 0, 1);
-        if (wanted && (k = found_from(end)) >= 0) memset(oam_fixed + k, 1, (size_t)wanted);
+        if (wanted && (k = found_from(end)) >= 0) { memset(oam_fixed + k, 1, (size_t)wanted); memset(oam_owner + k, want_owner, (size_t)wanted); }
     }
 }
 
@@ -224,10 +341,11 @@ static void add_alive(void)
         int late = (mode & 0xC000) == 0xC000, x = M16(o + X) - wCameraX - !late, y = M16(o + Y) - wCameraY - 0x80;
         if (late) y += 0;
         else if (mode & 0x8000) { x += (int8_t)M8(o + SHIFT_X); y += (int8_t)M8(o + SHIFT_Y); }
-        if (x >= -0x30 && x < 0x130) continue;                          /* in the table, every part of it */
-        if (y < -0x90 || y >= 0xA0) continue;                           /* the game would not draw it in the picture either */
+        int in_x = x >= -0x30 && x < 0x130, in_y = y >= -0x90 && y < 0xA0, tall = view_t < 0 || view_b > VIDEO_H_LINES;
+        if (in_x && in_y && (!tall || late)) continue;                  /* in the table, every part of it that is in the console's lines */
+        if (!in_y && !tall) continue;                                   /* the game would not draw it in the picture either */
         wide_counts.alive++;
-        add_thing((Thing){.pic = M16(o + FRAME), .attr = M16(o + ATTR), .x = x, .y = y, .depth = (int16_t)M16(o + DEPTH), .plain = late});
+        add_thing((Thing){.pic = M16(o + FRAME), .attr = M16(o + ATTR), .x = x, .y = y, .depth = (int16_t)M16(o + DEPTH), .plain = late, .where = !in_y ? BEYOND : in_x ? IN_TABLE : BESIDE});
     }
 }
 
@@ -477,7 +595,7 @@ static void add_listed(void)
             add_thing((Thing){.pic = q->pic, .attr = q->attr, .x = q->x - wCameraX - 1, .y = q->y - wCameraY - 0x80, .depth = (int16_t)FIELD(&m, DEPTH), .shared = m.shared, .rgb = q->rgb});
         }
         int y = e.y - wCameraY;
-        if (x < view_l - 80 || x > view_r + 80 || y < -128 || y > 224 + 128) { q->blocked = 0; continue; }      /* out of sight: it may be there again when one comes back */
+        if (x < view_l - 80 || x > view_r + 80 || y < view_t - 128 || y > view_b + 128) { q->blocked = 0; continue; }      /* out of sight: it may be there again when one comes back */
         if (!may_be_woken(n, &e)) { q->blocked = 1; continue; }        /* beaten or taken */
         if (!is_near(&e)) q->turns = 0;
         else if (++q->turns > TURNS) { q->turns = TURNS; q->blocked = 1; }      /* the game could have woken it and did not. It needs a frame: it looks before the camera moves */
@@ -524,12 +642,15 @@ static void add_bananas(void)                   /* c/map_bananas.c: groups of co
     for (uint32_t at = LIST; at < LIST + GROUPS * 16; at += 16) {
         int gx = M16(at), gy = M16(at + 2), columns = M16(at + 4) / 2, x = gx - wCameraX, y = gy - wCameraY;
         if (gx == 0xFFFF) return;
-        if (!(M16(at + 8) & 1) || x + columns * 8 < view_l - 16 || x > view_r || y < -160 || y > 240) continue;
+        if (!(M16(at + 8) & 1) || x + columns * 8 < view_l - 16 || x > view_r || y < view_t - 160 || y > view_b + 16) continue;
+        int game_rows = y < -0x8F || y >= 0xE0 ? 0 : ROM16(y < 0 ? 0x35FAA2 + ((y + 0x8F) >> 3) * 2 : 0x35FAC4 + (y < 0x60 ? 0 : (y - 0x60) >> 3) * 2);       /* the rows the game draws: draw_group() */
         uint16_t turn = (uint16_t)((time >> 1) * 4 + (time >> 15) + gx + gy);
         for (int c = 0; c < columns; c++) {
             int px = x + c * 8;
-            if (px > -15 && px < 0x100) continue;                       /* the game has drawn it */
+            int drawn = px > -15 && px < 0x100;                         /* the game has drawn this column */
+            if (drawn && view_t >= 0 && view_b <= VIDEO_H_LINES) continue;
             uint16_t rows = M16(0x10000 + M16(at + 10) + c * 2);
+            if (drawn) rows &= (uint16_t)~game_rows;
             for (int r = 0; r < 16; r++) {
                 if (!(rows & 0x8000 >> r)) continue;
                 unsigned tile = (((unsigned)((r * 2 + c * 2 % 16) & 0x0E) + ((turn >> 2 & 0x0Eu) | (look & 0xFFu))) & 0xEE) | (look & 0x100u);
@@ -537,7 +658,7 @@ static void add_bananas(void)                   /* c/map_bananas.c: groups of co
                 for (int i = 0; i < 4; i++) {
                     p.x = (int16_t)(px + (i & 1) * 8); p.y = (int16_t)(y + r * 8 + (i >> 1) * 8);
                     p.tile = (((R(0x01) & 7u) << 13) + ((tile + (unsigned)(i & 1) + (unsigned)(i >> 1) * 16) << 4)) & 0x7FFF;
-                    add_piece(p);
+                    add_piece(p, drawn ? IN_TABLE : BESIDE);
                 }
             }
         }
@@ -549,8 +670,10 @@ void things_frame(void)
     if (notes.level != M16(0xD3)) { things_restart(); notes.level = M16(0xD3); }
     piece_count = thing_count = wide_shown_count = 0;
     memset(line_pieces, 0, sizeof line_pieces);
-    if (!wide_in_level()) { memset(oam_fixed, 0, sizeof oam_fixed); return; }
+    if (!wide_in_level()) { memset(oam_fixed, 0, sizeof oam_fixed); memset(oam_dx, 0, sizeof oam_dx); memset(oam_dy, 0, sizeof oam_dy); memset(fixed_lands, 0, sizeof fixed_lands); return; }
     mark_fixed_sprites();
+    place_fixed();
+    notes.frames++;
     find_stale();
     add_alive();
     if (wide_fault != FAULT_THINGS) add_listed();
@@ -563,9 +686,10 @@ void things_frame(void)
 static struct {
     __typeof__(notes) notes;
     Piece pieces[PIECES];
-    int16_t line_piece[VIDEO_H_LINES][LINE_PIECES];
-    int line_pieces[VIDEO_H_LINES], piece_count;
-    uint8_t oam_fixed[128];
+    int16_t line_piece[ALL_LINES][LINE_PIECES];
+    int line_pieces[ALL_LINES], piece_count;
+    uint8_t oam_fixed[128], oam_owner[128], oam_real[128], fixed_lands[VIDEO_H_LINES];
+    int16_t oam_dx[128], oam_dy[128];
     uint16_t standin_rgb[THINGS][16];
 } kept;
 void things_keep(void)
@@ -574,6 +698,7 @@ void things_keep(void)
     memcpy(kept.pieces, pieces, (size_t)piece_count * sizeof *pieces);
     memcpy(kept.line_piece, line_piece, sizeof line_piece); memcpy(kept.line_pieces, line_pieces, sizeof line_pieces);
     memcpy(kept.oam_fixed, oam_fixed, sizeof oam_fixed); memcpy(kept.standin_rgb, standin_rgb, sizeof standin_rgb);
+    memcpy(kept.oam_owner, oam_owner, sizeof oam_owner); memcpy(kept.oam_real, oam_real, sizeof oam_real); memcpy(kept.oam_dx, oam_dx, sizeof oam_dx); memcpy(kept.oam_dy, oam_dy, sizeof oam_dy); memcpy(kept.fixed_lands, fixed_lands, sizeof fixed_lands);
 }
 void things_put_back(void)
 {
@@ -581,4 +706,5 @@ void things_put_back(void)
     memcpy(pieces, kept.pieces, (size_t)piece_count * sizeof *pieces);
     memcpy(line_piece, kept.line_piece, sizeof line_piece); memcpy(line_pieces, kept.line_pieces, sizeof line_pieces);
     memcpy(oam_fixed, kept.oam_fixed, sizeof oam_fixed); memcpy(standin_rgb, kept.standin_rgb, sizeof standin_rgb);
+    memcpy(oam_owner, kept.oam_owner, sizeof oam_owner); memcpy(oam_real, kept.oam_real, sizeof oam_real); memcpy(oam_dx, kept.oam_dx, sizeof oam_dx); memcpy(oam_dy, kept.oam_dy, sizeof oam_dy); memcpy(fixed_lands, kept.fixed_lands, sizeof fixed_lands);
 }

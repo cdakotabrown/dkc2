@@ -45,8 +45,9 @@ The numbers and the commands that gave them are in CLAUDE.md (status) and `docs/
 "Identical" always means identical in what was compared.
 
 ## Not tested
-A real display, a real controller, sound by ear, the file dialog; Windows itself (the exe was only run under Wine); Linux systems other than the one
-it was built on; macOS.
+By checks: a real display, a real controller, sound by ear, the file dialog; Windows itself (the checks ran the exe under Wine); Linux systems other than
+the one it was built on; macOS. One person has played some levels on real Windows (2026-12-25); what was found there and repaired is in `docs/wide.md` and
+`docs/DECISIONS.md` 9 and 10. The wide view and "zoomed out" rest on short runs only; the long ones are listed as owed in `docs/TODO.md`.
 
 ## Licence
 MIT ([LICENSE](LICENSE)) for everything written here. Parts by others and their licences: [licences/README.md](licences/README.md)

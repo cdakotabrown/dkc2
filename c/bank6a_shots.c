@@ -162,7 +162,8 @@ void captain_is_hit(void)
     SpecialShot = 0;
     remove_object();
 }
-NATIVE(0xB69CF2, captain_is_hit, RTS, 0) { captain_is_hit(); }
+/* the barrel is one of the objects, or none: an invented one in the stack page ($01E0) is "removed" over the original's own pushes (phx at $B69D00), which the C does not have */
+NATIVE(0xB69CF2, captain_is_hit, RTS, 0) { ASSUME(BarrelWithKong == 0 || is_object(BarrelWithKong)); captain_is_hit(); }
 
 /* $B6A1C2: the Kong has it in its hands */
 static void in_hands(void)

@@ -23,7 +23,23 @@ static void read_pads(void)             { original(0x808988, RTS); }
 static void send_colors(u16 source, u16 groups, u16 first) { cpu.a = source; cpu.x = groups; cpu.y = first; original(0xBB8089, RTL); }
 
 /* starts channel 0 (the sprites' places, set up at the end of the last frame) and switches the level's HDMA channels on */
-static void start_dma(void) { reg16(MDMAEN, DmaAndHdma); }
+/* The channels of DmaAndHdma are started as the frame before left them: channel 0 for the sprites ($808CAC). The game sets the word together with them. A comparison at
+ * a moment of another screen (the cast, the second ending) with an invented word starts channels that are used up: a count of 0 sends 65536 bytes, the stack page
+ * among them, where the original has its return addresses and the C has none (seen: $B7A8 of upload_honey in OAM $01D6). Such a state is no test. */
+static bool channels_spare_stack(u8 channels)
+{
+    for (int ch = 0; ch < 8; ch++) {
+        if (!(channels >> ch & 1)) continue;
+        u8 bank = regr8(DMA(ch, A1B)), fixed = regr8(DMA(ch, DMAP)) & 0x08;
+        if ((bank & 0x40) && bank != 0x7E) continue;                    /* ROM, or the upper half of memory */
+        u32 from = regr8(DMA(ch, A1T)) | regr8(DMA(ch, A1T) + 1) << 8, n = regr8(DMA(ch, DAS)) | regr8(DMA(ch, DAS) + 1) << 8;
+        if (n == 0) n = 0x10000;
+        if (fixed) n = 1;
+        if (from < 0x0200 ? from + n > 0x0100 : from + n > 0x10100) return false;      /* the address wraps in its bank */
+    }
+    return true;
+}
+static void start_dma(void) { ASSUME(channels_spare_stack(DmaAndHdma & 0xFF)); reg16(MDMAEN, DmaAndHdma); }
 static void picture_on(void) { reg8(INIDISP, Brightness); }
 
 /* $80F324: colours for sprites: one entry of the queue in a frame */

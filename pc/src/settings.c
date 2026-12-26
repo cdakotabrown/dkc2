@@ -13,7 +13,11 @@ char settings_problem[256];
 static const char *const off_on[] = { "off", "on" }, *const off_on_label[] = { "Off", "On" };
 static const char *const scaling[] = { "sharp", "integer", "smooth", "scanlines", "crt" }, *const scaling_label[] = { "Sharp", "Whole steps", "Smooth", "Scanlines", "CRT" };
 static const char *const aspect[] = { "4:3", "square" }, *const aspect_label[] = { "4:3, as on a TV", "Square" };
-static const char *const wide[] = { "4:3", "16:9" }, *const wide_label[] = { "4:3, as on the console", "16:9" };
+static const char *const wide[] = { "4:3", "window", "zoom" }, *const wide_label[] = { "4:3, as on the console", "Fill the window", "Fill the window, zoomed out" };
+static const char *const follows[] = { "level", "room" }, *const follows_label[] = { "The kind of level", "The room" };
+static const char *const room_end[] = { "middle", "slide", "slide_both" }, *const room_end_label[] = { "Black beyond the room", "The view stops at the room's sides", "The view stops at the room" };
+static const char *const pacing[] = { "original", "display" }, *const pacing_label[] = { "The console's clock", "Match the display" };
+static const char *const full_rate[] = { "desktop", "game" }, *const full_rate_label[] = { "As the desktop", "Fit for the game" };
 static const char *const latency[] = { "low", "normal", "safe" }, *const latency_label[] = { "Low", "Normal", "Safe" };
 
 #define SWITCH off_on, off_on_label, ""
@@ -28,17 +32,33 @@ const SettingInfo setting_info[] = {
       "Sharp: crisp pixels at any size. Whole steps: only exact multiples, with a border. Smooth: soft edges. Scanlines and CRT imitate a TV; the window must be twice the console's size." },
     { "pixel_aspect", &settings.square_pixels, 0, 0, 1, 1, aspect, aspect_label, "", "Pixel shape",
       "A TV showed the picture a little wider than its pixels. Square shows them as they were drawn." },
-    { "wide_view", &settings.wide_view, 0, 0, 1, 1, wide, wide_label, "", "Wide view",
-      "16:9 shows more of the levels at the left and right. The game itself does not change, so enemies out there stand still until you come nearer." },
+    { "wide_view", &settings.wide_view, 0, 0, 2, 1, wide, wide_label, "", "Wide view",
+      "Fill the window: what the window has more than the console's picture shows more of the level, at the left and right in a wide window, above and below in a tall one. "
+      "Up and down only in the levels that go up and down. Zoomed out: in levels more is shown in both directions and everything is smaller, as far as the level can be shown "
+      "(up to 640 x 368 pixels); in levels that cannot grow upward nothing changes. The game itself does not change, so enemies out there stand still until you come nearer." },
     { "all_sprites", &settings.all_sprites, 0, 0, 1, 1, SWITCH, "No sprite limit",
       "The console drew at most 32 sprites on a line, so figures flickered when many met. On: all of them are drawn. The game itself notices nothing." },
     { "vsync", &settings.vsync, 0, 0, 1, 1, SWITCH, "Avoid tearing (vsync)",
       "On, if you see a torn line in fast movement; it costs a little delay. The game's speed does not depend on it." },
+    { "frame_pacing", &settings.frame_pacing, 1, 0, 1, 1, pacing, pacing_label, "", "Frame pacing",
+      "Match the display: one frame of the game for each picture of a 60 Hz display (each second of 120 Hz, each fourth of 240 Hz), so motion is even; the game then runs at the display's pace, "
+      "a fraction of a percent off the console's. On other displays, and with the other choice: exactly the console's 60.0988 pictures a second." },
+    { "fullscreen_rate", &settings.fullscreen_rate, 0, 0, 1, 1, full_rate, full_rate_label, "", "Display rate in fullscreen",
+      "Fit for the game: a display of 144 or 165 Hz is switched to 120 or 60 Hz while the game is in fullscreen, if it can do that, so that it can set the pace. "
+      "The screen goes dark for a moment when it switches." },
     { "volume", &settings.volume, 100, 0, 100, 5, NULL, NULL, "%", "Volume", "How loud the game is." },
     { "music_volume", &settings.music_volume, 100, 0, 100, 5, NULL, NULL, "%", "Music", "The tunes alone. The console could not do this; 100 % is as it was." },
     { "effects_volume", &settings.effects_volume, 100, 0, 100, 5, NULL, NULL, "%", "Effects", "Everything that is not the tune: jumps, enemies, barrels, water." },
     { "sound_buffer", &settings.latency, LATENCY_NORMAL, 0, 2, 1, latency, latency_label, "", "Sound delay",
       "Choose Safe if the sound crackles, Low if it seems late." },
+    { "timing_log", &settings.timing_log, 0, 0, 1, 1, SWITCH, "Timing log",
+      "Writes dkc2-log.txt into your folder: which pictures came late or were left out, and where the time went. For reporting pictures that stutter; the game does not change." },
+    { "steady_pictures", &settings.steady_pictures, 1, 0, 1, 1, SWITCH, "Steady pictures",
+      "Without vsync: hands each picture to the display at an even pace, a few thousandths of a second after it is drawn. Off: as soon as it is drawn. The game does not change." },
+    { "zoom_follows", &settings.zoom_follows, 1, 0, 1, 1, follows, follows_label, "", "Zoomed out: the scale follows",
+      "Only in this file. room: the scale also goes by the room the camera is in and changes slowly when the room does, so a small room is not shown with black around it. level: by the kind of level only; it never changes in a level." },
+    { "room_end", &settings.room_end, 1, 0, 2, 1, room_end, room_end_label, "", "Wide view at a room's end",
+      "Only in this file. slide: at a room's left or right end the view stops there, and the backdrops are drawn as a wider console would have them. slide_both: the same at a room's upper and lower end, too, where the backdrops then go with the view. middle: the console's picture stays in the middle of the view and what lies beyond the room is black." },
     { "less_delay", &settings.less_delay, 1, 0, 1, 1, SWITCH, "Less button delay",
       "Shows what a button does one picture (1/60 s) sooner than the console could. The game itself does not change." },
     { "autosave", &settings.autosave, 1, 0, 1, 1, SWITCH, "Save by itself",
@@ -178,6 +198,7 @@ static void read_list(int *list, bool is_pad, char *text) {
 static void read_setting(const SettingInfo *s, const char *text) {
     char *end;
     long n = strtol(text, &end, 10);
+    if (s->value == &settings.wide_view && !SDL_strcasecmp(text, "16:9")) { *s->value = 1; return; }      /* its name before the view followed the window */
     if (s->names) {
         for (int i = s->low; i <= s->high; i++) if (!SDL_strcasecmp(text, s->names[i])) { *s->value = i; return; }
         if (s->names == off_on && end != text && !*end && (n == 0 || n == 1)) { *s->value = n; return; }

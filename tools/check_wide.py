@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Tests of the wide view (pc/src/video_wide.h, docs/wide.md), with the headless program and, for rewind, the window program. Opens no window.
 
-  tools/check_wide.py [--program build/pc/dkc2_headless] [--jobs 2] [--extra 43] [--out FOLDER] [memory|seams|keep|states|rewind|tour|sides|faults|cost ...] [--levels 3,8|all] [--plays all|none|name,...]
+  tools/check_wide.py [--program build/pc/dkc2_headless] [--jobs 2] [--extra 43] [--out FOLDER] [memory|seams|hud|keep|states|rewind|tour|sides|faults|cost ...] [--levels 3,8|all] [--plays all|none|name,...]
 
 memory   each play (each level with random buttons, and the recorded scenarios of build/lockstep) without and with the wide view: after every logic frame the whole machine as a
          saved state has it, sound CPU too, must be equal; every picture of the console must be equal; the middle of the wide picture must be that picture; beside the room's edge
          must be nothing. Left out of the middle: pixels where a counter stands or stood when the view is not in the middle (it has another place there), and column 255 in the
          levels with the lantern (upload program 18), which the console leaves dark at the edge of its own picture.
 seams    in the same plays: is there a picture in which the join between the console's part and the sides is seen from top to bottom
+hud      in plays with random buttons: the counters (bananas, lives: the sprites the game draws before the objects') that the console shows in a corner of its picture stand as far from
+         the corner of what the view shows, and not where the console's picture has them. Judged where the rule is plain: in the four corners, 48 x 40 pixels each
 keep     wide_keep(), frames of nonsense and wide_put_back() after each picture, as "less button delay" uses them: all wide pictures equal
 early    with "less button delay" (pc/src/early.c): memory and sound as without both; the wide picture shown one frame ahead is, sides and middle, the wide picture that comes a
          frame later without it. Left out: pictures whose middle is not the coming one (tools/check_early.py says why for each), since there the sides cannot be, either
@@ -20,6 +22,15 @@ tour     a camera goes through the whole level. What comes to life in the wide p
 sides    at many places of the tour two copies of the program move the camera until the console itself shows what was in the sides: each layer must be the same picture
 faults   each test above with a fault planted in the program: it must notice
 cost     processor time from picture to picture, without and with. Wants an idle machine
+--tall 72: the view is so many lines higher above and below as well (WIDE_TALL; --extra 0 --tall 72 is a view that is only taller). Then
+         memory, seams, hud, keep, early, states look at the whole taller picture (nothing outside the room above and below; the joins above and below; counters at the view's upper edge);
+         sides moves the copies' camera up and down, too, until the console shows what was above and below: each layer the same picture, where the console has that line of the layer's map;
+         tour counts the rows of backdrops drawn above and below that the console's picture never shows in the whole tour: 32 or more mean a backdrop that does not go on there;
+         faults plants more faults: 17 runs.
+hold     (with --tall) do the lines beyond an edge look like the lines a period before it, as the view draws them? The console's picture has the answer for its own lines: in a tour of
+         the level its upper and lower 24 (then 40) lines are taken away, the rest is looked at as the view looks at the whole picture (do the lines repeat at its edges, where is the
+         water), and each line taken away is drawn with the values the view would give it and with its own, without sprites: all 256 pixels must be equal. This is the check of what
+         per-line effects (the honey's waves, the mine's mist, the water) do above and below; what the backdrops' maps hold there is "tour"'s count of rows, and the level's own layers "sides".
 A play in which the camera hardly moves tests little: "memory" tells how far it went and lists the levels below 256 pixels.
 Exit status 1 if anything fails. A play that does not come to its end is a failure."""
 import argparse, collections, glob, os, re, subprocess, sys
@@ -35,7 +46,10 @@ ap.add_argument("--rom", default=os.path.join(HERE, "baserom/game.sfc"))
 ap.add_argument("--replays", default=os.path.join(HERE, "build/lockstep"))
 ap.add_argument("--out", help="normally check_wide beside the program")
 ap.add_argument("--jobs", type=int, default=2)
+ap.add_argument("--hold-frames", type=int, default=30000, help="hold: the tour ends after so many frames at the latest")
 ap.add_argument("--extra", default="43")
+ap.add_argument("--set", default="", help="variables for every play, NAME=value,NAME=value: e.g. WIDE_WHOLE=1 (the console's own lines drawn by the view's code) or WIDE_SHIFT=2")
+ap.add_argument("--tall", type=int, default=0, help="lines more above and below (WIDE_TALL), 0 to 72; with it the tests look at the lines above and below, too")
 ap.add_argument("--levels", default="all")
 ap.add_argument("--plays", default="all")
 ap.add_argument("--frames", type=int, default=2500, help="of plays with random buttons")
@@ -54,6 +68,10 @@ STEP = 201                      # between two places of the sides test
 THROWN = {"1D0": "thrown out of the ground or the water", "1D4": "the splash or dust of $1D0", "130": "a shot", "014": "smoke", "2F4": "sparks at the wheels", "2E8": "what is thrown at the car"}
 
 
+# Kinds of levels (upload programs) in which the view grows upward and downward although the console never shows 32 rows of the backdrops' maps: the reason, and what it rests on
+ROWS_NEVER_SHOWN = {}      # none: the masts above the clouds (program 13), where the console never shows 32 rows of the two cloud layers, do not grow
+
+
 # Layers whose look depends on where the camera is, so that two places of the camera cannot show the same. They are not left out: the sides may differ no more often than what both runs
 # have inside the console's own picture.
 BY_CAMERA = {(25, "bg1"): "beams of light: brightest in the middle of the picture, their slant follows the camera (docs/scene.md, beams)"}
@@ -62,6 +80,8 @@ BY_CAMERA = {(25, "bg1"): "beams of light: brightest in the middle of the pictur
 def play(env, replay=None, timeout=None, program=None, rom=None):
     e = {k: v for k, v in os.environ.items() if not k.startswith(("WIDE", "DKC2", "SHOT", "SEED", "LEVEL", "FRAMES", "EARLY", "PICTURES", "MEMORY", "ROMWATCH", "ALL_SPRITES"))}
     e.update(SDL_VIDEODRIVER="offscreen", SDL_AUDIODRIVER="dummy", **{k: str(v) for k, v in env.items()})
+    if "WIDE" in env and "WIDE_TALL" not in env: e["WIDE_TALL"] = str(args.tall)
+    for pair in filter(None, args.set.split(",")): e[pair.split("=")[0]] = pair.split("=")[1]
     try: r = subprocess.run([program or args.program, rom or args.rom] + ([replay] if replay else []), env=e, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout or args.timeout)
     except subprocess.TimeoutExpired as x: return None, (x.stdout or b"").decode("utf-8", "replace")
     return r.returncode, r.stdout.decode("utf-8", "replace")
@@ -92,7 +112,7 @@ def original_stops(status, text):
 
 def memory_one(name, replay, env, extra, fault=0):
     trouble, told = [], []
-    status, plain = play(dict(env, WIDE=0, WIDE_CHECK=1), replay)
+    status, plain = play(dict(env, WIDE=0, WIDE_TALL=0, WIDE_CHECK=1), replay)
     stop, plain = original_stops(status, plain)
     if status != 0 and not stop: return ["the play without the wide view ended with %s" % status], ""
     mem, pic = lines(plain, "MEM"), [l.split()[:3] for l in lines(plain, "PIC")]
@@ -140,6 +160,13 @@ def tour_one(level, extra, fault=0):
     if c["lines that differ"]: trouble.append("%d of %d lines of the console's picture come out otherwise" % (c["lines that differ"], c["lines"]))
     for word in ("BEYOND", "BEHIND"):
         if lines(text, word): trouble.append("%d x %s" % (len(lines(text, word)), lines(text, word)[0]))
+    # Above and below: rows of a backdrop's map that the console's picture never shows in the whole tour. A backdrop that does not repeat downward has 32 such rows (256 less the 224 lines) and
+    # the view may not grow there. test_tour() judges them over all levels of a kind: in a short level the backdrop moves less than the view grows.
+    for l in lines(text, "ROWS"):
+        m = re.search(r"program (\d+) (bg\d): (\d+) rows .*, (\d+) of them .* showed (\d+) of (\d+)\)", l)
+        c["rows of backdrops drawn above and below"] += int(m[3]); c["of them never in the console's picture in this level"] += int(m[4])
+        if int(m[4]) >= 32: c["rows never shown: program %s %s" % (m[1], m[2])] += int(m[4])
+        if m[5] == m[6]: c["whole map shown: program %s %s" % (m[1], m[2])] = 1
     counts = "".join(lines(text, "COUNTS"))
     if number(counts, "other"): trouble.append("the lantern's light is not the console's in %d of %d lines" % (number(counts, "other"), number(counts, "cone")))
     middle = [l for l in lines(text, "PIC") if l.split()[3] != "0"]
@@ -174,7 +201,8 @@ def sides_one(level, extra, fault=0):
     if status != 0 or "badly" in text: return ["ended with %s" % status], collections.Counter(), {}
     c, layers = collections.Counter(), collections.defaultdict(lambda: [0] * 6)
     trouble, by_camera = [], [0] * 4
-    for m in re.findall(r"^SIDE \d+ \w+ \d+ (bg\d) map (\w+) compared (\d+) differ (\d+) step (\d+) .* own (\d+) differ (\d+) restless (\d+)$", text, re.M):
+    for way, *m in re.findall(r"^SIDE \d+ (\w+) \d+ (bg\d) map (\w+) compared (\d+) differ (\d+) step (\d+) .* own (\d+) differ (\d+) restless (\d+)$", text, re.M):
+        if way in ("up", "down"): c["beyond"] += int(m[2]); c["beyond differ"] += int(m[3])
         q = layers[m[0] + " " + m[1]]
         q[0] += int(m[2]); q[1] += int(m[3]); q[2] += 1; q[3] += int(m[3]) > 0
         c["compared"] += int(m[2]); c["differ"] += int(m[3]); q[4] += int(m[5]); q[5] += int(m[6])
@@ -207,8 +235,9 @@ def seams_one(name, replay, env, extra, fault=0):
     stop, text = original_stops(status, text)
     if status != 0 and not stop: return ["ended with %s" % status], ""
     seen, pictures = [l.split() for l in lines(text, "SEAM")], number("".join(lines(text, "COUNTS")), "wide")
-    much = [s for s in seen if int(s[3]) >= 200]
-    return ["%d pictures with the join seen in 200 lines or more, first: %s" % (len(much), " ".join(much[0]))] if much else [], "%d pictures wide, %d with a jump in the colours at the join%s" % (pictures, len(seen), "".join(", %s: %s lines %s" % (s[1], s[3], s[2]) for s in seen[:4]))
+    # (200 of the 224 lines of a join at the side; of a join above or below, as wide as the view, the same share of its columns)
+    much = [s for s in seen if int(s[3]) >= (200 if s[2] in ("left", "right") else 200 * (256 + 2 * extra) // 224)]
+    return ["%d pictures with the join seen in 200 lines or more (above and below: the same share of the columns), first: %s" % (len(much), " ".join(much[0]))] if much else [], "%d pictures wide, %d with a jump in the colours at the join%s" % (pictures, len(seen), "".join(", %s: %s lines %s" % (s[1], s[3], s[2]) for s in seen[:4]))
 
 
 def test_seams():
@@ -217,6 +246,33 @@ def test_seams():
         bad += bool(trouble); pictures += int(told.split()[0]) if told else 0; seen += number(told, "wide,")
         print("%s %s +%d: %s" % ("FAIL" if trouble else "ok  ", name, e, "; ".join(trouble) or told), flush=True)
     print("seams: %d plays, %d failed; %d pictures wide, %d with a jump at the join" % (len(p) * len(EXTRA), bad, pictures, seen))
+    return not bad
+
+
+def hud_one(level, extra, fault=0):
+    status, text = play(dict(WIDE=extra, WIDE_HUD=1, WIDE_CHECK=2, SEED=1, RIGHT=1, LEVEL=level, FRAMES=args.frames, WIDE_FAULT=fault))
+    stop, text = original_stops(status, text)
+    if status != 0 and not stop: return ["ended with %s" % status], "", collections.Counter()
+    m = re.search(r"^HUD pictures in levels (\d+), with counters in a corner (\d+) \(of them (\d+) with 16 pixels or more beside the console's picture\), pixels judged (\d+), wrong (\d+); not judged: (\d+)", text, re.M)
+    if not m: return ["no HUD line"], "", collections.Counter()
+    c = collections.Counter(dict(zip(("pictures", "with", "far", "judged", "wrong", "sliding"), map(int, m.groups()))))
+    bad, trouble = lines(text, "HUDBAD"), []
+    if c["wrong"] or bad: trouble.append("%d of %d pixels of counters are not in the corner of the view, in %d pictures, first: %s" % (c["wrong"], c["judged"], len(bad), bad[0] if bad else "?"))
+    for word in ("BEHIND", "BEYOND"):
+        if lines(text, word): trouble.append("%d x %s" % (len(lines(text, word)), lines(text, word)[0]))
+    middle = [l for l in lines(text, "PIC") if l.split()[3] != "0"]
+    if middle: trouble.append("the middle differs in %d pictures, first %s" % (len(middle), middle[0]))
+    return trouble, "%d pictures in the level, %d with counters in a corner, %d of them where the view shows 16 pixels or more beside the console's picture; %d pixels judged, %d wrong; %d pictures not judged while the edges slide" % (
+        c["pictures"], c["with"], c["far"], c["judged"], c["wrong"], c["sliding"]), c
+
+
+def test_hud():
+    bad, total, jobs = 0, collections.Counter(), [(n, e) for n in LEVELS for e in EXTRA]
+    for (n, e), (trouble, told, c) in each(lambda j: hud_one(*j), jobs):
+        bad += bool(trouble); total += c
+        print("%s level %d +%d: %s" % ("FAIL" if trouble else "ok  ", n, e, "; ".join(trouble) or told), flush=True)
+    if not total["far"]: bad += 1; print("FAIL no picture with counters and a view larger than the console's picture: nothing was tested")
+    print("hud: %d plays, %d failed; %d pictures with counters in a corner of a larger view, %d pixels judged, %d wrong" % (len(jobs), bad, total["far"], total["judged"], total["wrong"]))
     return not bad
 
 
@@ -237,7 +293,7 @@ def test_keep():
 
 def early_one(level, extra, fault=0):
     run = lambda **more: play(dict(more, SEED=1, RIGHT=1, LEVEL=level, FRAMES=args.frames, MEMORY=1, PICTURES=1, WIDE_FAULT=fault))
-    plain, wide, both = run(WIDE=0), run(WIDE=extra), run(WIDE=extra, EARLY=1)
+    plain, wide, both = run(WIDE=0, WIDE_TALL=0), run(WIDE=extra), run(WIDE=extra, EARLY=1)
     if any(s != 0 for s, _ in (plain, wide, both)): return ["ended with %s" % [s for s, _ in (plain, wide, both)]], ""
     memory = [lines(t, "MEM") for _, t in (plain, wide, both)]
     later, shown = [({int(l.split()[1]): l.split()[2] for l in lines(t, "PIC")}, {int(l.split()[1]): l.split()[2] for l in lines(t, "WIDE")}) for _, t in (wide, both)]
@@ -333,15 +389,50 @@ def test_rewind():
     return not bad
 
 
+def hold_one(level, extra, k, fault=0):
+    """The console's upper and lower k lines drawn as the view draws lines beyond an edge (video_wide.c, hold_out()), in a tour of the level"""
+    status, text = play(dict(WIDE=extra, WIDE_HOLD=k, WIDE_TOUR=3, SEED=1, RIGHT=1, LEVEL=level, FRAMES=args.hold_frames, WIDE_FAULT=fault))
+    m = re.search(r"^HOLD \d+: (\d+) lines .*?, (\d+) pixels, (\d+) differ in (\d+) lines; (\d+) lines not drawn .*?, (\d+) times .*?; (\d+) pictures higher", text, re.M)
+    if status != 0 or not m: return ["ended with %s" % status if status else "no HOLD line"], "", collections.Counter()
+    c = collections.Counter(dict(zip(("lines", "pixels", "differ", "lines that differ", "lines not drawn", "last line apart", "pictures higher"), map(int, m.groups()))))
+    trouble = []
+    if c["differ"]: trouble.append("%d of %d pixels differ in %d lines, first: %s" % (c["differ"], c["pixels"], c["lines that differ"], (lines(text, "HELD") or ["?"])[0]))
+    # (with 40 lines held out, the mine's mist, 128 lines a wave, has too few lines left to prove that it repeats: its lines are counted as not drawn)
+    if c["pictures higher"] and not c["lines"] and not c["lines not drawn"]: trouble.append("the view is higher in %d pictures and no line was compared" % c["pictures higher"])
+    return trouble, "%d lines, %d pixels, %d differ; %d lines not drawn, the last line apart %d times; %d pictures higher than the console's" % (
+        c["lines"], c["pixels"], c["differ"], c["lines not drawn"], c["last line apart"], c["pictures higher"]), c
+def test_hold():
+    good = True
+    for e in EXTRA:
+        for k in (24, 40):
+            total = collections.Counter()
+            for level, (trouble, told, c) in each(lambda n: hold_one(n, e, k), LEVELS):
+                total += c; good &= not trouble
+                print("%s level %d +%d, %d lines held: %s" % ("FAIL" if trouble else "ok  ", level, e, k, "; ".join(trouble) or told), flush=True)
+            print("hold +%d, above and below +%d, %d lines held out at each edge: %d levels, %d lines drawn as lines beyond an edge, %d pixels, %d differ; %d lines not drawn, the last line apart %d times; %d pictures higher than the console's" % (
+                e, args.tall, k, len(LEVELS), total["lines"], total["pixels"], total["differ"], total["lines not drawn"], total["last line apart"], total["pictures higher"]))
+    return good
+
+
 def test_tour():
     good = True
     for e in EXTRA:
         total = collections.Counter()
+        never = collections.defaultdict(list)
         for level, (trouble, told, c) in each(lambda n: tour_one(n, e), LEVELS):
             total += c
             good &= not trouble
             short = ", ".join("%s %d" % (k, v) for k, v in c.items() if k.upper() == k or k.startswith("type"))
             print("%s level %d +%d: %s; %s %s" % ("FAIL" if trouble else "ok  ", level, e, told, "; ".join(trouble), short), flush=True)
+            for k in c:
+                if k.startswith("rows never shown: "): never[k[len("rows never shown: "):]].append(level)
+        # 32 rows or more of a backdrop that the console's picture did not show in a level's tour: fine if it shows the whole map in another level of the same kind (then the map repeats
+        # downward and the level was only too short to see it), or if the kind is listed with its reason; else the view grows where it may not
+        for kind, levels in sorted(never.items()):
+            program = int(kind.split()[1])
+            if total["whole map shown: " + kind]: print("ok   %s: rows the console's picture does not show in levels %s; it shows the whole map in other levels of this kind" % (kind, levels))
+            elif program in ROWS_NEVER_SHOWN: print("ok   %s: rows the console's picture never shows, in levels %s. Allowed: %s" % (kind, levels, ROWS_NEVER_SHOWN[program]))
+            else: good = False; print("FAIL %s: in levels %s the view shows 32 rows or more of a backdrop above and below that the console's picture shows in no level of this run" % (kind, levels))
         print("tour +%d, %d levels:" % (e, len(LEVELS)))
         for k, v in sorted(total.items(), key=lambda t: (" type " in " " + t[0], -t[1])): print("   %7d %s" % (v, k))
     return good
@@ -354,15 +445,15 @@ def test_sides():
         for level, (trouble, c, layers) in each(lambda n: sides_one(n, e), LEVELS):
             total += c
             good &= not trouble
-            print("%s level %d +%d: %d pixels, %d differ, of them %d where the console's picture moves by itself%s" % ("FAIL" if trouble else "ok  ", level, e, c["compared"], c["differ"], c["restless"],
+            print("%s level %d +%d: %d pixels, %d differ, of them %d where the console's picture moves by itself; of them above and below %d, %d differ%s" % ("FAIL" if trouble else "ok  ", level, e, c["compared"], c["differ"], c["restless"], c["beyond"], c["beyond differ"],
                   "".join("; %s: %d of %d in %d of %d, inside the console's picture %d of %d" % (k, q[1], q[0], q[3], q[2], q[5], q[4]) for k, q in sorted(layers.items()) if q[1])), flush=True)
-        print("sides +%d: %d levels, %d pixels compared, %d differ, of them %d where the console's picture moves by itself, %d one step of brightness away; inside the console's picture %d of %d differ"
-              % (e, len(LEVELS), total["compared"], total["differ"], total["restless"], total["one step"], total["own differ"], total["own"]))
+        print("sides +%d, above and below +%d: %d levels, %d pixels compared, %d differ, of them %d where the console's picture moves by itself, %d one step of brightness away; inside the console's picture %d of %d differ; "
+              "above and below the console's picture %d pixels compared, %d differ" % (e, args.tall, len(LEVELS), total["compared"], total["differ"], total["restless"], total["one step"], total["own differ"], total["own"], total["beyond"], total["beyond differ"]))
     return good
 
 
 def test_faults():
-    """1 memory, 2 middle, 3 tiles at the sides, 4 no stand-ins, 5 pixels beyond the room, 6 counters not taken along, 7 with less button delay the sides are a frame late"""
+    """1 memory, 2 middle, 3 tiles at the sides, 4 no stand-ins, 5 pixels beyond the room, 6 counters not taken along, 7 with less button delay the sides are a frame late, 8 the lantern's cone, 9 counters at their 4:3 places"""
     results = []
     for n, name, level in ((1, "memory changed", 2), (2, "a pixel of the middle", 2), (5, "beyond the room", 125)):      # 125: its room is narrower than the view
         trouble, _ = memory_one("", None, dict(LEVEL=level, SEED=1, RIGHT=1, FRAMES=3000), [43], n)
@@ -381,6 +472,31 @@ def test_faults():
     results.append(("no stand-ins", c["BORN WITHOUT"] > good["BORN WITHOUT"] + 10, "%d without a stand-in, without the fault %d" % (c["BORN WITHOUT"], good["BORN WITHOUT"])))
     a, b = (number("".join(memory_one("level 3", None, dict(LEVEL=3, SEED=1, RIGHT=1, FRAMES=2500), [43], f)[1]), r"middle,") for f in (0, 6))
     results.append(("counters not moved", a > 100 and b == 0, "%d pictures with counters moved, with the fault %d" % (a, b)))
+    good, _, _ = hud_one(3, 43); trouble, _, _ = hud_one(3, 43, 9)
+    results.append(("counters at their places in the console's picture, as before", bool(trouble) and not good, "; ".join(trouble) or "NOT NOTICED"))
+    if args.tall:                           # and above and below
+        _, good, _ = sides_one(2, 43); _, c, _ = sides_one(2, 43, 3)
+        results.append(("tiles above and below", c["beyond differ"] > good["beyond differ"] + 1000, "%d pixels differ above and below, without the fault %d" % (c["beyond differ"], good["beyond differ"])))
+        for name, level, fault in (("lines above and below drawn like the first and last line, where the lines repeat (the honey's waves)", 2, 10),
+                                   ("the view grows into the water", 10, 12),
+                                   ("lines above drawn with the values of the line one further down than the right one", 2, 13),
+                                   ("the same in the mine with mist", 35, 13),
+                                   ("every line above the picture drawn with the values of the line one below the right one, in the function that draws the view's own lines", 2, 15),
+                                   ("a line above or below drawn as the line below it", 150, 16)):
+            good, _, _ = hold_one(level, 43, 24); trouble, _, _ = hold_one(level, 43, 24, fault)
+            results.append((name, bool(trouble) and not good, "; ".join(trouble) or "NOT NOTICED"))
+        # one level of each kind that grows: a backdrop a row of tiles off above and below
+        for level in (2, 11, 36, 35, 45, 159, 150, 10, 143):
+            good, _, _ = hold_one(level, 43, 24); trouble, _, _ = hold_one(level, 43, 24, 14)
+            results.append(("layers that are not the level's map a row of tiles off above and below, level %d" % level, bool(trouble) and not good, "; ".join(trouble) or "NOT NOTICED"))
+        _, _, good = tour_one(5, 43); _, _, c = tour_one(5, 43, 11)
+        never = sum(v for k, v in c.items() if k.startswith("rows never shown")), sum(v for k, v in good.items() if k.startswith("rows never shown"))
+        results.append(("the view grows up and down where the backdrop does not repeat (the deck)", never[0] >= 32 and not never[1],
+                        "%d rows of a backdrop drawn above and below that the console's picture never shows, without the fault %d" % never))
+        good, _, _ = hud_one(11, 0); trouble, _, _ = hud_one(11, 0, 9)
+        results.append(("counters at their places in the console's picture, in a view that is only taller", bool(trouble) and not good, "; ".join(trouble) or "NOT NOTICED"))
+        trouble, _ = memory_one("", None, dict(LEVEL=12, SEED=1, RIGHT=1, FRAMES=3000), [0], 5)
+        results.append(("beyond the room, above and below", bool(trouble), "; ".join(trouble) or "NOT NOTICED"))
     for name, ok, told in results: print("%s %s: %s" % ("ok  " if ok else "FAIL", name, told))
     return all(r[1] for r in results)
 
@@ -393,7 +509,7 @@ def test_cost():
     return True
 
 
-TESTS = dict(memory=test_memory, seams=test_seams, keep=test_keep, early=test_early, sprites=test_sprites, files=test_files, states=test_states, rewind=test_rewind, tour=test_tour, sides=test_sides, faults=test_faults, cost=test_cost)
+TESTS = dict(memory=test_memory, hold=test_hold, seams=test_seams, hud=test_hud, keep=test_keep, early=test_early, sprites=test_sprites, files=test_files, states=test_states, rewind=test_rewind, tour=test_tour, sides=test_sides, faults=test_faults, cost=test_cost)
 wrong = [t for t in args.tests if t not in TESTS]
 if wrong: sys.exit("no such test: " + ", ".join(wrong))
-sys.exit(0 if all([TESTS[t]() for t in args.tests or ("memory", "seams", "keep", "early", "sprites", "files", "states", "rewind", "tour", "sides", "faults")]) else 1)
+sys.exit(0 if all([TESTS[t]() for t in args.tests or ("memory", "seams", "hud", "keep", "early", "sprites", "files", "states", "rewind", "tour", "sides", "faults")]) else 1)

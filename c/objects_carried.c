@@ -549,8 +549,9 @@ bool enter_barrel_cannon(void)
     KongActionValue2 = EffectY;
     return true;
 }
-NATIVE(0xB39986, enter_barrel_cannon, RTS, C) { cpu.c = enter_barrel_cannon(); }
-NATIVE(0xB39982, enter_barrel_cannon_far, RTL, C) { cpu.c = enter_barrel_cannon(); }
+/* the barrel is one of the objects: with an invented one in the stack page ($010D) its boxes are read from the original's own pushes, which the C does not have */
+NATIVE(0xB39986, enter_barrel_cannon, RTS, C) { ASSUME(is_object(CurObject)); cpu.c = enter_barrel_cannon(); }
+NATIVE(0xB39982, enter_barrel_cannon_far, RTL, C) { ASSUME(is_object(CurObject)); cpu.c = enter_barrel_cannon(); }
 
 /* $B39857 */
 static void barrel_cannon(void)

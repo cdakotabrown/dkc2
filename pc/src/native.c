@@ -4,7 +4,10 @@
  * NATIVE=check  the original stays in charge. When it enters such a routine: the original is run first, instruction by instruction, to its return;
  *               the machine is put back; the C runs on the same state; then ALL of WRAM, SRAM, VRAM, CGRAM, OAM, the picture and DMA registers, S, D,
  *               DB, the widths, the named results, and every write to the hardware in its order must be equal. Only stack bytes below the routine's
- *               own stack pointer are left out: nothing can read them but the next push. The game goes on with the original's result.
+ *               own stack pointer are left out: nothing can read them but the next push, and a routine of the original that the C calls while
+ *               they are in use. For the object loop (STACK_SEEN_AT below) they are therefore compared at the moment it is entered: S and every
+ *               byte above it. Other routines called with original() have a made-up return address there (0xFFFE) and are not compared in
+ *               this way: see original_at(). The game goes on with the original's result.
  * NATIVE_FUZZ=n after a real call, n more with 1 to 4 of the values changed that the original READ from WRAM or got in A, X, Y. States on which the
  *               original itself fails (crash, no return within the limit) are counted as "impossible", not as passed.
  * Works without cycle timing only (--enhanced): C takes no time.
@@ -33,7 +36,7 @@
 
 int native_mode;
 int bus_watch;
-static uint8_t *is_native;                  /* by ROM offset: 1 = a NATIVE line, 2 = a leaving place; a quick look before the table */
+static uint8_t *is_native;                  /* by ROM offset: 1 = a NATIVE line, 2 = a leaving place, 4 = an entry of STACK_SEEN_AT; a quick look before the table */
 enum { LEAVES = 8 };                        /* in Native.ret: the routine may end with leave_to(); the low bits are the bytes of its return address (0: none) */
 /* Leaving places that are no entry of a JMP routine and no end of a frame's logic. Code that gets there never returns to who called it. */
 static const struct { uint32_t at; uint8_t takes; } LEAVE_AT[] = {     /* takes: registers the place reads (1 = A, as in the NATIVE lines); they are compared */
@@ -59,6 +62,28 @@ static const struct { uint32_t at; uint8_t takes; } LEAVE_AT[] = {     /* takes:
     {0xBBBFB9, 0},  /* out of a level into a bonus room that has a text first: ($20) = $8CC9, the talk screens' frame, and the sleep at $BBBFBE */
     {0xBBBDC4, 0},  /* out of a level to the map (select in the pause, the pause's code): ends in OpenMap $B5CDFD, which starts the stack anew */
 };
+/* Routines that stay the original's and whose code can read the stack ABOVE the stack pointer they are entered with: what the C has pushed before it
+ * calls them. After the call those bytes lie below the C routine's own S and are not compared at its end (the original has the return addresses of
+ * its inner calls there, the C has none), so they are compared at the moment of the entry: each time the original's run and the C's run get to such
+ * an address, S and every byte from S+1 to the end of the stack page must be equal, and both must get there equally often. The address must not be
+ * a NATIVE line's (the C would call its own function and never get to the original's entry). */
+static const uint32_t STACK_SEEN_AT[] = {
+    0xB38007,       /* ObjLoop: every object's routine runs under it (jmp (table,x), back by jml [$05A9]) with the loop's S. An object's code looks at
+                     * what its caller left on the stack: seen at Klubba's (docs/shop.md, "The stack under the object loop"), and a routine that drops
+                     * its caller (`pla`, `jml [$05A9]`) or ends the frame from inside uses the return addresses there. The C calls it with
+                     * original_at(at, 0xB38007, RTL): `at` and what is pushed before it are the C's claim about the original's stack. */
+};
+typedef struct { uint32_t at; uint16_t s; uint16_t n; uint8_t above[256]; } Entered;
+#define NENTERED 64
+static Entered entered[2][NENTERED]; static int entered_n[2], entered_side = -1;       /* 0: the original's run, 1: the C's, -1: no comparison runs */
+static void note_entered(uint32_t pc)
+{
+    if (entered_side < 0) return;
+    if (entered_n[entered_side] >= NENTERED) cpu_fail("check: more entries of a routine whose stack is compared than can be kept", pc);    /* a failure, never a shorter comparison */
+    Entered *e = &entered[entered_side][entered_n[entered_side]++];
+    e->at = pc & 0x3FFFFF; e->s = cpu.s; e->n = 0xFF - (cpu.s & 0xFF);        /* to the end of the page S is in: the stack page in every real call */
+    for (int i = 0; i < e->n; i++) e->above[i] = snes.wram[(cpu.s + 1 + i) & 0x1FFFF];
+}
 extern const uint32_t logic_done_at[]; extern const int logic_done_count;       /* generated (tools/recomp.py): the last instruction before each sleep */
 static jmp_buf *leave_jmp;                  /* the innermost C in progress that may leave */
 static uint32_t left_at;
@@ -208,6 +233,7 @@ static int run_original(const Native *n, unsigned long limit)
         if (g_pc & 0x8000 || (g_pc >> 16 & 0x7F) >= 0x40) {
             uint8_t *c = &native_cover[g_pc & 0x3FFFFF];
             if (!*c) *c = new_path = 1;
+            if (is_native[g_pc & 0x3FFFFF] & 4) note_entered(g_pc);
         }
         interp_one();
         if (returns && cpu.s == s && g_pc == back) return 1;
@@ -292,16 +318,20 @@ static int compare(const Native *n, Stat *st, int fuzz)
     nreads = 0;
     native_mode = NATIVE_OFF;
     const int leaves = n->ret & LEAVES;
-    if (leaves) {
+    /* (Until 2026-12-25 only for the routines that may leave. A routine that returns and reads $4218 - read_menu_pads $80B061, and set_water_surface
+     * $80E64E, which adds a product as a word and so takes $4218 along - then read the pads in a compared call without taking the replay's next line,
+     * where plain play takes one: from there on the checked play was no longer the recorded one.) */
+    {
         if (!fuzz) { if (joy_game >= joy_n) joy_game = joy_n = 0; joy_from = joy_game; }
         joy_at = joy_from; joy_mode = fuzz ? JOY_REPEAT : JOY_LIVE;
     }
     put(&before); next_event = UINT64_MAX;
     wr_side = 0; bus_watch = fuzz ? 7 : 3; nports = 0; guarded = 1;
     cmp_n = 0; cmp_watch = 1;
+    entered_n[0] = entered_n[1] = 0; entered_side = 0;
     volatile int came_back = 0;
     if (!sigsetjmp(out, 1)) came_back = run_original(n, fuzz ? 300000 : 20000000);
-    cmp_watch = 0;
+    cmp_watch = 0; entered_side = -1;
     const int joy_end = joy_at;
     joy_mode = JOY_PLAIN;
     if (!came_back) {
@@ -316,19 +346,24 @@ static int compare(const Native *n, Stat *st, int fuzz)
     wr_side = 1; bus_watch = 2 | 4 | 8; port_at = 0; guarded = 1;
     int ok = 1;
     assumed_wrong = 0;
-    if (leaves) { native_mode = NATIVE_WATCH; joy_at = joy_from; joy_mode = JOY_REPEAT; }      /* original() inside the C stops at leaving places */
+    joy_at = joy_from; joy_mode = JOY_REPEAT;
+    native_mode = NATIVE_WATCH;         /* original() inside the C stops at leaving places (if the C may leave), and entries of STACK_SEEN_AT are noted */
+    entered_side = 1;
     alarm(2);
     if (sigsetjmp(out, 1)) {
+        entered_side = -1;
         leave_jmp = NULL; joy_mode = JOY_PLAIN; native_mode = NATIVE_OFF;
         if (assumed_wrong && fuzz) { alarm(0); guarded = 0; bus_watch = 0; native_mode = NATIVE_CHECK; return -1; }
         ok = 0; snprintf(msg, sizeof msg, "the C: %s", why); }
     else run_c(n);
-    alarm(0); guarded = 0; bus_watch = 0;
+    alarm(0); guarded = 0; bus_watch = 0; entered_side = -1;
     leave_jmp = NULL; joy_mode = JOY_PLAIN; native_mode = NATIVE_OFF;
-    if (leaves && !fuzz) joy_game = joy_end;        /* the game goes on with the original's result: it has read these pads */
+    if (!fuzz) joy_game = joy_end;                  /* the game goes on with the original's result: it has read these pads */
     if (ok) {
         int bad = 0, low = before.c.s >= 0x100 && before.c.s < 0x2000 ? before.c.s + 1 : 0;       /* the stack below the entry's S */
-        int stack_floor = low > 0x100 ? low - 0x100 : 0;
+        /* ... down to the bottom of the stack page. (Until 2026-12-25 it was "the 256 bytes below S": with S = $01F3 that left $00F4-$00FF out, where
+         * variables of the game live. A stack outside the stack page, which no real call has, keeps the old rule.) */
+        int stack_floor = low > 0x100 && low <= 0x200 ? 0x100 : low > 0x100 ? low - 0x100 : 0;
         if (leaves) {                           /* a routine that leaves may set S itself: what lies at or below the S it leaves with is free */
             low = truth.c.s >= 0x100 && truth.c.s < 0x200 ? truth.c.s + 1 : 0;
             stack_floor = low ? 0x100 : 0;
@@ -357,6 +392,19 @@ static int compare(const Native *n, Stat *st, int fuzz)
             bad++;
             if (at < sizeof msg) at += snprintf(msg + at, sizeof msg - at, " hardware write %d of %d/%d:", w, wr_n[0], wr_n[1]);
             if (w < m && at < sizeof msg) snprintf(msg + at, sizeof msg - at, " %04X=%02X/%04X=%02X", wr_log[0][w].a, wr_log[0][w].v, wr_log[1][w].a, wr_log[1][w].v);
+        }
+        /* the stack as routines that stay the original's found it when they were entered (STACK_SEEN_AT) */
+        if (entered_n[0] != entered_n[1]) { bad++; at += at < sizeof msg ? snprintf(msg + at, sizeof msg - at, " entries of routines whose stack is compared:%d/%d", entered_n[0], entered_n[1]) : 0; }
+        for (int i = 0; i < entered_n[0] && i < entered_n[1]; i++) {
+            const Entered *o = &entered[0][i], *c = &entered[1][i];
+            if (o->at != c->at) { bad++; at += at < sizeof msg ? snprintf(msg + at, sizeof msg - at, " entry %d:$%06X/$%06X", i + 1, o->at | 0x800000, c->at | 0x800000) : 0; continue; }
+            if (o->s != c->s) { bad++; at += at < sizeof msg ? snprintf(msg + at, sizeof msg - at, " S at entry %d of $%06X:%04X/%04X", i + 1, o->at | 0x800000, o->s, c->s) : 0; continue; }
+            int shown = 0;
+            for (int k = 0; k < o->n; k++) {
+                if (o->above[k] == c->above[k]) continue;
+                bad++;
+                if (shown++ < 6 && at < sizeof msg) at += snprintf(msg + at, sizeof msg - at, " stack at entry %d of $%06X %04X:%02X/%02X", i + 1, o->at | 0x800000, o->s + 1 + k, o->above[k], c->above[k]);
+            }
         }
         if (bad) { ok = 0; if (at < sizeof msg - 40) snprintf(msg + strlen(msg), sizeof msg - strlen(msg), " | %d differences (original/C)", bad); }
     }
@@ -443,10 +491,22 @@ static int plant_compared(const Native *n, const Seen *s)
     return 0;
 }
 
+/* NATIVE_STATE=1: after a difference with invented values, what was invented, against the real moment: address:invented(real). Also for the forced calls
+ * (since 2026-12-25; before, only for the calls with changed values after a real one). */
+static void show_state(const Native *n, const Machine *tried, const Machine *real)
+{
+    if (!getenv("NATIVE_STATE")) return;
+    printf("STATE %s:", n->name);
+    for (unsigned i = 0; i < 0x20000; i++) if (tried->s.wram[i] != real->s.wram[i]) printf(" %05X:%02X(%02X)", i, tried->s.wram[i], real->s.wram[i]);
+    for (unsigned i = 0; i < 0x800; i++) if (tried->s.sram[i] != real->s.sram[i]) printf(" S%03X:%02X(%02X)", i, tried->s.sram[i], real->s.sram[i]);
+    printf(" A %04X(%04X) X %04X(%04X) Y %04X(%04X) DB %02X c%d z%d n%d\n", tried->c.a, real->c.a, tried->c.x, real->c.x, tried->c.y, real->c.y, tried->c.db, tried->c.c, tried->c.z, tried->c.n);
+}
+
 int native_call(uint32_t pc)
 {
     const uint8_t what = is_native[pc & 0x3FFFFF];
     if (!what) return 0;
+    if ((what & 4) && entered_side == 1) note_entered(pc);      /* the C's run of a comparison has called a routine that stays the original's */
     /* original(), called by a C that may leave, has got to a leaving place. The bank is the machine's: code that runs in a mirror ($00 for $80; only
      * a jump through an invented pointer does that) goes on in the mirror, as in the original. */
     if ((what & 2) && leave_jmp) { left_at = (uint32_t)cpu.k << 16 | (pc & 0xFFFF); longjmp(*leave_jmp, 1); }
@@ -490,12 +550,7 @@ int native_call(uint32_t pc)
         static Machine tried; tried = before;
         unsigned long failed = st->fails;
         if (compare(n, st, 1) < 0) { st->impossible++; continue; }
-        if (st->fails != failed && getenv("NATIVE_STATE")) {        /* NATIVE_STATE=1: what was invented, against the real call: address:invented(real) */
-            printf("STATE %s:", n->name);
-            for (unsigned i = 0; i < 0x20000; i++) if (tried.s.wram[i] != real.s.wram[i]) printf(" %05X:%02X(%02X)", i, tried.s.wram[i], real.s.wram[i]);
-            for (unsigned i = 0; i < 0x800; i++) if (tried.s.sram[i] != real.s.sram[i]) printf(" S%03X:%02X(%02X)", i, tried.s.sram[i], real.s.sram[i]);
-            printf(" A %04X(%04X) X %04X(%04X) Y %04X(%04X)\n", tried.c.a, real.c.a, tried.c.x, real.c.x, tried.c.y, real.c.y);
-        }
+        if (st->fails != failed) show_state(n, &tried, &real);
         if (new_path) { base = tried; note_seen(&of_base); if (rounds < fuzz_n * 20) rounds += fuzz_n; }
     }
     put(&result);
@@ -530,14 +585,18 @@ void native_force(void)
             keep(&before);
             st->forced++; st->fuzzed++;
             static Machine from; from = before;
+            unsigned long failed = st->fails;
             if (compare(n, st, 1) < 0) st->impossible++;
+            if (st->fails != failed) show_state(n, &from, &real);
             static Seen seen; note_seen(&seen);
             for (int j = 0; j < 8; j++) {                       /* and from there with what it compares */
                 before = from;
                 if (!plant_compared(n, &seen)) continue;
                 static Machine tried; tried = before;
                 st->forced++; st->fuzzed++;
+                failed = st->fails;
                 if (compare(n, st, 1) < 0) st->impossible++;
+                if (st->fails != failed) show_state(n, &tried, &real);
                 if (new_path) { from = tried; note_seen(&seen); j = 0; }
             }
         }
@@ -578,6 +637,10 @@ void native_init(void)
     for (int i = 0; i < native_count; i++) is_native[native_table[i].addr & 0x3FFFFF] = native_table[i].ret == LEAVES ? 3 : 1;
     for (unsigned i = 0; i < sizeof LEAVE_AT / sizeof *LEAVE_AT; i++) is_native[LEAVE_AT[i].at & 0x3FFFFF] |= 2;
     for (int i = 0; i < logic_done_count; i++) is_native[logic_done_at[i] & 0x3FFFFF] |= 2;
+    for (unsigned i = 0; i < sizeof STACK_SEEN_AT / sizeof *STACK_SEEN_AT; i++) {
+        if (find(STACK_SEEN_AT[i])) cpu_fail("STACK_SEEN_AT names a routine that has a NATIVE line", STACK_SEEN_AT[i]);
+        is_native[STACK_SEEN_AT[i] & 0x3FFFFF] |= 4;
+    }
     poison = getenv("NATIVE_POISON") != NULL;
     if (getenv("NATIVE_SAMPLES")) samples = strtoul(getenv("NATIVE_SAMPLES"), NULL, 10);
     if (getenv("NATIVE_FUZZ")) fuzz_n = strtoul(getenv("NATIVE_FUZZ"), NULL, 10);

@@ -23,6 +23,12 @@ struct Settings {
     int fullscreen, vsync, scaling, square_pixels, wide_view;
     int volume, latency;
     int less_delay, rewind, pause_unfocused, stick, dead_zone, swap_pads;
+    int timing_log;                                   /* ui_log.h */
+    int fullscreen_rate;                              /* 0 the desktop's, 1 a mode of the display that fits the game, if it has one */
+    int frame_pacing;                                 /* sdl_pace.c: 0 the console's clock, 1 the display where it fits */
+    int steady_pictures;                              /* sdl_wait.c, wait_to_show; only in the file, for trying the other way */
+    int zoom_follows;                                 /* "zoomed out": 0 the scale goes by the kind of level, 1 also by the room the camera is in, slowly; only in the file */
+    int room_end;                                     /* the wide view where a room ends: 0 the console's picture stays in the middle, black beyond; 1 the view stops at the room; only in the file */
     int key[PLAYERS][ACT_COUNT][KEYS];                /* SDL scancodes, 0 = none */
     int pad[PLAYERS][ACT_COUNT][PAD_INPUTS];          /* see PAD_BUTTON, 0 = none */
 };

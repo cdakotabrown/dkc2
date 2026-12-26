@@ -5,6 +5,8 @@
 
 usage: tools/check_all.py [--long] [--pcb build/pc] [--jobs N] [--patience N] [--limit seconds] [--out folder] [--old program] [--area name] [--list] [word ...]
   --long      the full amount: all 144 levels, every scenario, more seeds, in many independent parts
+  --wide      only the readable C against the original (tools/ccheck.py), wider than --long: all 144 levels with seeds 1-3, every area on 13 levels with
+              invented calls, every recorded scenario (and those of build/scratch/<name> given with --more-replays name,name). For docs/coverage.md
   --pcb       the folder of the programs to check: dkc2_headless (make pc), dkc2 (make window), watch/dkc2_headless (make pc PCB=<pcb>/watch
               PC_DEFS=-DPC_ROMWATCH, for the asset files). A program that is missing makes its checks fail; nothing is skipped
   --jobs      processes at a time (normally: half of the idle processors, from 2 to 8; 2 if less than 3000 MB of memory are free)
@@ -58,9 +60,10 @@ PATIENCE = int(os.environ.get("CHECK_PATIENCE", "1"))
 
 
 # for check_assets' tests upgrade (--twin: same front end, asset files done another way) and earlier_table (--step3: the step 3 of 2026-12-24,
-# whose files lack the code); kept programs, if they are there. Without them those two tests FAIL and say what they need.
+# whose files lack the code) and published_table (--published: the table of 2026-12-25 before animations and songs became text); kept programs, if they
+# are there. Without them those three tests FAIL and say what they need.
 OLD_ASSET_PROGRAMS = [o + "=" + os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build/checks_old", d, n)
-                      for o, d, n in (("--twin", "twin", "dkc2"), ("--step3", "step3", "dkc2_headless"))
+                      for o, d, n in (("--twin", "twin", "dkc2"), ("--step3", "step3", "dkc2_headless"), ("--published", "published", "dkc2_headless"))
                       if os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "build/checks_old", d, n))]
 
 def quiet_env(**more):
@@ -351,7 +354,7 @@ def do_assets(pcb, out, what, *more):
     exe, strict, program = (os.path.join(HERE, pcb, n) for n in ("dkc2_headless", "watch/dkc2_headless", "dkc2"))
     if what == "plays": need_program(exe, strict)
     if what == "player": need_program(program)
-    old = [a for a in more if a.startswith(("--old=", "--plain=", "--twin=", "--step3="))]
+    old = [a for a in more if a.startswith(("--old=", "--plain=", "--twin=", "--step3=", "--published="))]
     status, text = tool("check_assets.py", what, "--exe", exe, "--strict", strict, "--program", program, "--out", os.path.join(out, "assets_" + what), *[a for a in more if a not in old],
                         *[x for a in old for x in a.split("=", 1)], python=py)
     if what == "plays":
@@ -438,6 +441,18 @@ def jobs(a):
     scripted = [s for s in scenarios if ":" not in s and s not in ("random", "attract")] + ["goal:97", "goal:107"]
     tests = window_tests()
     untimed = [t for t in tests if t not in TIMING]
+    if a.wide:
+        # Only the readable C against the original, as wide as the recorded plays go: for the picture of what no comparison has run (docs/coverage.md).
+        # Each part is a check of its own, so that a stop loses little; give each part its own --out and name them all to tools/coverage.py --from.
+        found = []
+        for seed in (1, 2, 3):
+            found += [Job("ccheck: all C, levels %d-%d, seed %d" % (c[0], c[-1], seed), "ccheck", exe, out, "all_%d_s%d" % (c[0], seed), "all", commas(c), seed, 2500, 8, 0, "-", w, width=w) for c in chunks(LEVELS, 12)]
+        found += [Job("ccheck: %s, 13 levels, seed 4, forced" % area, "ccheck", exe, out, area + "_spread", area, "spread", "4", 2500, 20, 20, "-", w, width=w) for area in AREAS]
+        replays = sorted(n[:-9] for n in os.listdir(os.path.join(HERE, "build/lockstep")) if n.endswith("_1.replay") and not n.startswith("level"))
+        replays += sorted("../scratch/%s/%s" % (d, n[:-9]) for d in a.more_replays.split(",") if d for n in os.listdir(os.path.join(HERE, "build/scratch", d)) if n.endswith("_1.replay"))
+        found += [Job("ccheck: all C, scenarios %d/%d (%s..)" % (i + 1, len(chunks(replays, 8)), os.path.basename(c[0])), "ccheck", exe, out, "all_replays_%d" % i, "all", "-", "1", 2500, 8, 10, commas(c), w, width=w, limit=3000)
+                  for i, c in enumerate(chunks(replays, 8))]
+        return [j for j in found if not a.words or any(w in j.name for w in a.words)]
     if not a.long:
         found += [
             Job("unpack", "unpack", out, "3", 1500),
@@ -605,13 +620,14 @@ def verdict(code, text):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("words", nargs="*"); ap.add_argument("--long", action="store_true"); ap.add_argument("--list", action="store_true")
+    ap.add_argument("--wide", action="store_true"); ap.add_argument("--more-replays", default="")
     ap.add_argument("--pcb", default="build/pc"); ap.add_argument("--jobs", type=int); ap.add_argument("--patience", type=int)
     ap.add_argument("--limit", type=int); ap.add_argument("--out"); ap.add_argument("--old"); ap.add_argument("--before-assets"); ap.add_argument("--plain-assets"); ap.add_argument("--area", default="")
     a = ap.parse_args()
     a.pcb = os.path.relpath(os.path.abspath(a.pcb), HERE)
-    a.out = os.path.abspath(a.out or os.path.join(HERE, "build/check_all_long" if a.long else "build/check_all"))
+    a.out = os.path.abspath(a.out or os.path.join(HERE, "build/check_all_wide" if a.wide else "build/check_all_long" if a.long else "build/check_all"))
     a.limit_given = a.limit is not None
-    a.jobs, a.patience, a.limit = a.jobs or places(), a.patience or patience_now(), a.limit or (1500 if a.long else 300)
+    a.jobs, a.patience, a.limit = a.jobs or places(), a.patience or patience_now(), a.limit or (1500 if a.long or a.wide else 300)
     if a.old is None and os.path.exists(os.path.join(HERE, "build/ref/dkc2")): a.old = os.path.join(HERE, "build/ref/dkc2")
     if a.old: a.old = os.path.abspath(a.old)
     if a.before_assets is None and os.path.exists(os.path.join(HERE, "build/before_assets/dkc2")): a.before_assets = os.path.join(HERE, "build/before_assets/dkc2")
@@ -627,7 +643,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     signal.signal(signal.SIGINT, stop_everything); signal.signal(signal.SIGTERM, stop_everything)
     began = time.time()
-    print("%s  %s list, %d checks; load %.0f on %d processors: %d at a time, patience %d, limit %d s x %d" % (time.strftime("%Y-%m-%d %H:%M"), "long" if a.long else "short", len(todo),
+    print("%s  %s list, %d checks; load %.0f on %d processors: %d at a time, patience %d, limit %d s x %d" % (time.strftime("%Y-%m-%d %H:%M"), "wide" if a.wide else "long" if a.long else "short", len(todo),
           os.getloadavg()[0], os.cpu_count(), a.jobs, a.patience, a.limit, a.patience), flush=True)
     notes = stale(a.pcb)
     for l in notes: print(l, flush=True)
@@ -682,7 +698,7 @@ def main():
     failed, unjudged = sorted(n for n, ok in results.items() if ok is False), sorted(n for n, ok in results.items() if ok is None)
     last = "%s: %d checks, %d passed, %d failed%s, %d not judged because of the load%s, %d s, load %.0f" % ("FAILED" if failed else "NOT ALL JUDGED" if unjudged else "ALL PASSED", len(results),
            sum(ok is True for ok in results.values()), len(failed), " (" + ", ".join(failed) + ")" if failed else "", len(unjudged), " (" + ", ".join(unjudged) + ")" if unjudged else "", time.time() - began, os.getloadavg()[0])
-    json.dump(dict(list="long" if a.long else "short", pcb=a.pcb, began=time.strftime("%Y-%m-%d %H:%M", time.localtime(began)), ended=time.strftime("%Y-%m-%d %H:%M"), words=a.words,
+    json.dump(dict(list="wide" if a.wide else "long" if a.long else "short", pcb=a.pcb, began=time.strftime("%Y-%m-%d %H:%M", time.localtime(began)), ended=time.strftime("%Y-%m-%d %H:%M"), words=a.words,
                    jobs=a.jobs, patience=a.patience, notes=notes, last=last, checks=sorted(record, key=lambda r: r["name"])), open(os.path.join(a.out, "results.json"), "w"), indent=1)
     print(last)
     return 1 if failed else 3 if unjudged else 0

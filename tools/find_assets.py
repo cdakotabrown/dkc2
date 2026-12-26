@@ -96,7 +96,7 @@ def watch(a):
 
 # ---- colours: which 15 colours of the ROM is a tile shown with? ----------------------------------------------------------------
 
-COLOURS = os.path.join(game.ROOT, "build/colourwatch.npz")
+COLOURS = os.environ.get("DKC2_COLOURWATCH") or os.path.join(game.ROOT, "build/colourwatch.npz")       # another file: to make the table as it was before more plays were watched
 
 
 def load_colours():
@@ -107,7 +107,7 @@ def load_colours():
 
 def colours(a):
     seen, runs = ({}, []) if a.fresh else load_colours()
-    jobs = plays(a.levels, a.seeds, a.replays, a.native, a.frames)
+    jobs = [j for j in plays(a.levels, a.seeds, a.replays, a.native, a.frames, a.tours) if j[0] not in runs]      # a play that was watched already says nothing new
 
     def one(job):
         with tempfile.NamedTemporaryFile(dir=os.path.join(game.ROOT, "build"), prefix="colourwatch") as f:
@@ -117,7 +117,7 @@ def colours(a):
     with ThreadPoolExecutor(a.jobs) as ex:
         for name, text in ex.map(one, jobs):
             if not text: print("  %s: nothing was written" % name)
-            if name in runs: continue
+            if name in runs or not text: continue
             runs.append(name)
             for line in text.splitlines():
                 t, bits, c, part, n = line.split()
@@ -156,6 +156,53 @@ def animations():
             at += size[c]
         out.append(own)
     return out
+
+
+def animation_scripts():
+    """-> (bytes of bank $F9 from its beginning that the list of the animations and their scripts take, the places where a command begins that the list leads to). docs/anim.md"""
+    size = {0x80: 1, 0x94: 1, 0x81: 3, 0x82: 3, 0x83: 3, 0x84: 3, 0x85: 6, 0x86: 10, 0x87: 8, 0x88: 5, 0x89: 6, 0x8A: 10, 0x8B: 8, 0x8C: 5, 0x8D: 8, 0x8E: 3, 0x8F: 5, 0x90: 5, 0x91: 4, 0x92: 2, 0x93: 3}
+    first = min(w(0xF90000 + 4 * n) for n in range(0x340) if w(0xF90000 + 4 * n))
+    todo, seen = [w(0xF90000 + 4 * n) for n in range(first // 4)], {}
+    while todo:
+        at = todo.pop()
+        while at and at < 0xD000 and at not in seen:
+            c = b(0xF90000 + at)
+            n = 3 if c < 0x80 else size.get(c)
+            if n is None: break
+            seen[at] = n
+            if c == 0x82: todo.append(w(0xF90000 + at + 1))
+            if c == 0x8F: todo.append(w(0xF90000 + at + 3))
+            if c == 0x91: todo.append(w(0xF90000 + at + 2))
+            if c in (0x80, 0x94, 0x82, 0x90, 0x92): break
+            at += n
+    last = max(seen)
+    end = last + seen[last]
+    if b(0xF90000 + last) == 0x80 and not b(0xF90000 + end): end += 1           # the 00 behind `again`
+    return end, seen
+
+
+def spawn_scripts():
+    """-> (where in bank $FF the last spawn script ends, {place: bytes} of the commands). The scripts are found from the list of 274 at $FF047E, from the kinds of things at $FBE800
+    (words up to the first 0) and from the scripts that others include; a list's entry that does not read as a script up to its end is none. docs/loader.md, c/loader_spawn.c"""
+    size = {0x80: 2, 0x81: 4, 0x83: 4, 0x84: 4, 0x8C: 4, 0x8D: 4, 0x85: 4, 0x86: 6, 0x87: 6, 0x88: 2, 0x89: 10, 0x8E: 10, 0x8A: 28, 0x8B: 4}
+    todo, seen = [w(0xFF047E + 2 * i) for i in range(274)], {}
+    k = 0
+    while w(0xFBE800 + k): todo.append(w(0xFBE800 + k)); k += 2
+    while todo:
+        at, path = todo.pop(), []
+        while at not in seen and at >= 0x047E and len(path) < 400:
+            word = w(0xFF0000 + at)
+            n = (4 if word < 0x80 else 0) if word < 0x8000 else size.get(word >> 8, 0) if not word & 0xFF else 0
+            if not n or at + n > 0x10000: path = []; break
+            path.append((at, n))
+            if word == 0x8000: break
+            at += n
+        else:
+            if at not in seen: path = []
+        for at, n in path:
+            seen[at] = n
+            if w(0xFF0000 + at) == 0x8300: todo.append(w(0xFF0000 + at + 2))
+    return max(at + n for at, n in seen.items()), seen
 
 
 def picture_colours(shown, told=False):
@@ -238,13 +285,43 @@ def object_colours():
     return [(0xFD0000 + x, min(480, y - x)) for a, y in zip(cuts, cuts[1:] + [END]) for x in range(a, y, 480)]
 
 
+UNPACKER = (0xBB8D91, 0xBB91AF)                       # Unpack up to BuildNibbleTables (cfg/labels.d): whoever reads a byte of ROM from in there unpacks it
+
+
+def screen_blocks(found=[]):
+    """-> [(CPU address, packed bytes)] of the packed blocks that the game's code names itself (screens: title, menus, map, endings; docs/title.md) and no list of the ROM does. They are
+    found by who read them in the watched plays: a stretch whose first reader is the unpacker begins behind a block's first byte, which nobody looks at (docs/loader.md,
+    "Compression"). Blocks of the tile sets and of the layouts are left out: they have their lists. (The way of finding them: after ../dkc3/tools/assets_map.py, which notes the unpacker's calls.)"""
+    if found: return found[0]
+    who, reader, _ = load_watch()
+    taken = {}                                            # a plain block is named by several sets with several sizes: the smallest is the block, the others send what lies behind it, too
+    for n in range(62):
+        for a, _, size, packed in unpack.tile_set(rom, n): taken[a & 0x3FFFFF] = min(unpack.unpack(rom, a)[1] if packed else size, taken.get(a & 0x3FFFFF, SIZE))
+    for y in range(21):
+        for a in (l(0xB5BAEF + 3 * y), l(0xB5BB2E + 3 * y)): taken[a & 0x3FFFFF] = unpack.unpack(rom, a)[1]
+    taken = sorted(taken.items())
+    r = reader.astype(np.int64) & 0xFFFFFF
+    out, done = [], 0
+    for a, _ in stretches((who != 0) & (r >= UNPACKER[0]) & (r < UNPACKER[1])):
+        at = a - 1
+        if at < done or any(t <= at < t + n for t, n in taken): continue
+        try: data, used = unpack.unpack(rom, at | 0xC00000)
+        except ValueError: continue
+        if not data or len(data) & 1: continue
+        out.append((at | 0xC00000, used)); done = at + used
+    found.append(out)
+    return out
+
+
 def tile_blocks(shown=[None]):
     """-> {CPU address: (file, bytes in the ROM, packed, bits per dot, [(address of the colours or 0, which 4 of the 16, tiles)])} for the blocks of the tile sets that are tiles by what
     was seen: a tenth of those that are not empty at least, and no more than 16 lines of colours. The others (maps, pictures of 256 colours, never seen) stay as they are."""
     if shown[0] is None: shown[0] = Shown()
     out = {}
-    for s in range(62):
-        for k, (a, _, size, packed) in enumerate(unpack.tile_set(rom, s)):
+    blocks = [(a, size, packed, "tiles/set_%02d_%d.png" % (s, k), 0.1) for s in range(62) for k, (a, _, size, packed) in enumerate(unpack.tile_set(rom, s))]
+    blocks += [(a, used, True, "screens/tiles_%06X.png" % a, 0.5) for a, used in screen_blocks()]      # a screen's tile map may hold a few numbers that look like a tile seen elsewhere
+    if True:
+        for a, size, packed, name, least in blocks:
             if a in out: continue
             data, size = unpack.unpack(rom, a) if packed else (rom[a & 0x3FFFFF:(a & 0x3FFFFF) + size], size)
             best = None
@@ -253,7 +330,7 @@ def tile_blocks(shown=[None]):
                 votes = [shown[0].of(t, bits) for t in tiles]
                 full = sum(1 for t in tiles if any(t))
                 share = sum(1 for v in votes if v) / max(full, 1)
-                if share >= 0.1 and (best is None or share > best[0]): best = (share, bits, votes)
+                if share >= least and (best is None or share > best[0]): best = (share, bits, votes)
             out[a] = None
             if not best: continue
             total = {}
@@ -265,7 +342,7 @@ def tile_blocks(shown=[None]):
                 if runs and runs[-1][0] == c: runs[-1][1] += 1
                 else: runs.append([c, 1])
             if len({c[0] for c, _ in runs}) > 16: continue
-            out[a] = ("tiles/set_%02d_%d.png" % (s, k), size, packed, best[1], [(c[0], c[1], n) for c, n in runs])
+            out[a] = (name, size, packed, best[1], [(c[0], c[1], n) for c, n in runs])
     return {a: b for a, b in out.items() if b}
 
 
@@ -290,6 +367,48 @@ def known_formats():
     add(0xBC8000, 3456 * 4, "table", "sprites/picture_list.txt")
     add(0xBCB600, 3456 * 2, "table", "sprites/box_list.txt"); add(0xBCD100, 616 * 12, "table", "sprites/boxes.txt"); add(0xBCFA00, 15 * 8, "table", "sprites/boxes_by_number.txt")
 
+    add(0xF90000, animation_scripts()[0], "animations", "objects/animations.txt")           # docs/anim.md: the list and the scripts, as text (pc/src/assets_scripts.c)
+
+    # the things of the stages (docs/loader.md, docs/objects.md): 196 words, then the lists, one behind the other; each ends with a word whose kind is 0
+    lists = sorted({w(0xFE0000 + 2 * i) for i in range(196)})
+    end = lists[-1]
+    while w(0xFE0000 + end) & 15: end += 8
+    for first, following in zip(lists, lists[1:] + [end + 2]):               # they leave no room between them, or the file's places would be wrong
+        at = first
+        while w(0xFE0000 + at) & 15: at += 8
+        if at + 2 != following: sys.exit("$FE%04X: the list of things does not end where the next begins" % first)
+    add(0xFE0000, 2 * 196, "table", "levels/things.txt"); add(0xFE0000 + lists[0], end + 2 - lists[0], "things", "levels/things.txt")
+    # the kinds of things: a word for each, the address of its spawn script in bank FF; up to the last that is not 0
+    kinds = 2 + max(w(0xFE0000 + at + 6) for first, following in zip(lists, lists[1:] + [end + 2]) for at in range(first, following - 2, 8))      # the largest that a list names
+    while w(0xFBE800 + kinds): kinds += 2                    # and those that only the game's code names: up to the first 0
+    add(0xFBE800, kinds, "table", "objects/script_numbers.txt")
+    # the demonstrations (docs/kernel.md): 4 words at $FE958E, the recordings behind them one after the other; the last one's end: the word in front of it says after how many bytes it is over,
+    # and the entry behind that one is still read
+    turns = [w(0xFE958E + 2 * i) for i in range(4)]
+    last = max(turns)
+    over = w(0xFE0000 + last)
+    add(0xFE958E, last + 6 + 4 * ((over - 6 + 3) // 4) + 4 - 0x958E, "demonstrations", "levels/demonstrations.txt")
+
+    # the stages (docs/loader.md): 206 words, and from the camera's sets ($FD470E, docs/map.md) over the looks to the end of the last description
+    end = 0
+    for n in range(206):
+        at = 0xFD0000 + w(0xFD0000 + 2 * n)
+        kind = w(at); at += 2
+        if kind not in (4, 5):
+            at += 4 if kind == 1 else 3
+            while w(at): at += 3
+            at += 6
+            while b(at) != 0xFF: at += 5
+            at += 1
+            while not w(at) & 0x8000: at += 2
+            at += 4
+            while w(at) != 0xFFFF: at += 4
+            at += 2
+        end = max(end, at)
+    add(0xFD0000, 2 * 206, "table", "levels/stages.txt"); add(0xFD470E, end - 0xFD470E, "stages", "levels/stages.txt")
+
+    add(0xFF047E, spawn_scripts()[0] - 0x047E, "spawn scripts", "objects/spawn_scripts.txt")     # docs/loader.md: the list of 274 and the scripts up to the end of the last one, as text
+
     # tile sets (docs/loader.md)
     sets, end, there, known = 0xFD819A, 0, set(), tile_blocks()
     for s in range(62):
@@ -300,6 +419,9 @@ def known_formats():
         while b(r): r += 7
         end = max(end, r + 1)
     add(sets, end - sets, "table", "tiles/set_list.txt")
+    for a, used in screen_blocks():                          # the screens' own packed blocks: tiles as PNG if a play showed them, else the unpacked words as text
+        if a in known: add(a, used, "packed tiles", known[a][0])
+        else: add(a, used, "packed words", "screens/words_%06X.txt" % a)
 
     # colours (docs/loader.md): those of the layers, 128 at a time, from where a layout or a stage's look says or a DMA began; those of the objects, 15 at a time
     for a, n in layer_colours(): add(a, n, "colours", "palettes/layers_%06X.png" % a)
@@ -336,11 +458,11 @@ def known_formats():
         return n + 2
     add(0xEE0000, 0x88, "sound program", "sound/program"); add(0xEE0088, 0x67F * 2, "sound program", "sound/program")
     add(0xEE0D86, 219 * 3, "table", "sound/sample_list.txt"); add(0xEE1086, 40 * 6, "table", "sound/song_list.txt"); add(0xEE117B, 40 * 3, "table", "sound/song_effects.txt")
-    add(0xEE11F9, numbers_until_end(0xEE11F9), "table", "sound/lists")
-    add(0xF2E730, block(0xF2E730), "effects", "sound/effects")
+    add(0xEE11F9, numbers_until_end(0xEE11F9), "table", "sound/common_samples.txt")
+    add(0xF2E730, block(0xF2E730), "effects", "sound/effects_F2E730.txt")
     there = set()
-    for s in range(40):
-        for a, kind, file in ((l(0xEE1086 + 6 * s), "song", "sound/song_%02d" % s), (l(0xEE1089 + 6 * s), "table", "sound/song_samples.txt"), (l(0xEE117B + 3 * s), "effects", "sound/effects")):
+    for s in range(40):                                      # songs and effects as text: pc/src/assets_scripts.c
+        for a, kind, file in ((l(0xEE1086 + 6 * s), "song", "sound/song_%02d.txt" % s), (l(0xEE1089 + 6 * s), "table", "sound/song_samples.txt"), (l(0xEE117B + 3 * s), "effects", "sound/effects_%06X.txt" % l(0xEE117B + 3 * s))):
             if a not in there: add(a, numbers_until_end(a) if kind == "table" else block(a), kind, file)
             there.add(a)
     for s in range(219):

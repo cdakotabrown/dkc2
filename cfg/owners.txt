@@ -30,3 +30,6 @@ assets3   pc/src/assets*.c pc/src/assets*.h pc/src/sdl_main.c pc/src/ui_files.c 
 pcsrc     pc/src/*    # lead only: the whole runtime and front end from the tree, the C as published
 leadbus   pc/src/bus.c    # lead only
 tall      pc/src/ppu.c pc/src/video*.c pc/src/video*.h pc/src/main_wide.c pc/src/main_wide.h pc/src/sdl_*.c pc/src/ui_*.c pc/src/ui_*.h pc/src/settings.c pc/src/settings.h pc/src/window.c    # 2026-12-25: the view that grows upward and downward, too; shares sdl_main.c, ui_files.c, ui_api.h, ui_menu.c with assets3 (small edits only)
+front2    pc/src/sdl_*.c pc/src/ui_*.c pc/src/ui_*.h pc/src/settings.c pc/src/settings.h pc/src/video*.c pc/src/video*.h pc/src/ppu.c pc/src/main.c pc/src/main_wide.c pc/src/main_wide.h pc/src/assets*.c pc/src/assets*.h pc/src/window.c pc/src/snes.h    # lead only, 2026-12-25: front end, wide view and asset files of pace, tall, assets4 together; without native.c (holes, unfinished)
+chipm     pc/src/main.c pc/src/apu_glue.c pc/src/timing.c    # lead only, 2026-12-25: the merged sound chip (our chip, the look behind the catch-up of line 225)
+none      pc/src/no_such_file.c    # lead only: an area that matches nothing = the published state

@@ -32,7 +32,7 @@ if what == "build":
     inc = ["-I" + src + "/c", "-I" + src + "/pc/src", "-I" + os.path.abspath("pc/3rd/lakesnes")]
     def cc(n): sh(["gcc", "-O0", "--coverage", "-w", "-fno-strict-aliasing", "-fwrapv", *inc, "-c", "-o", "%s/c_%s.o" % (out, n), "%s/c/%s.c" % (src, n)], cwd=out)
     with ThreadPoolExecutor(4) as ex: list(ex.map(cc, files))
-    rest = [o for o in glob.glob(pcb + "/obj/*.o") if not os.path.basename(o).startswith("c_") and not re.search(r"/(sdl_main|ui_\w+|settings|rewind)\.o$", o)]
+    rest = [o for o in glob.glob(pcb + "/obj/*.o") if not os.path.basename(o).startswith("c_") and not re.search(r"/(sdl_\w+|ui_\w+|settings|rewind|window)\.o$", o)]
     sh(["gcc", "--coverage", "-o", out + "/dkc2_headless", *rest, *glob.glob(out + "/c_*.o"), "-lm"])
     print("ccov: %s, %d files of C measured" % (os.path.relpath(out + "/dkc2_headless"), len(files)))
 elif what == "reset":

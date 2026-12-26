@@ -16,9 +16,10 @@ Order (by the lead): first all data the program reads, in plain files where the 
 All of the list the lead offered: fast forward while a key is held, retry the level with one key, rumble (off at first), separate volume of music and effects, no sprite limit (a switch), less button delay, wide view.
 Because: the user wants the comforts of a PC program ("do them all including the wide view"). Fast forward runs only while the player holds the key; nothing skips or speeds up the game by itself.
 Each is a switch, and parity mode has none of them. The wide view and the button delay come last: both need the game's logic to stay as it is, and that has to be proven.
-## 7. The timing of the sound chip rests partly on remembered knowledge (OPEN, for the user)      2026-12-24, asked by the lead
+## 7. The timing of the sound chip rests partly on remembered knowledge (ACCEPTED by the user on 2026-12-25, for DKC2 and both sisters)      2026-12-24, asked by the lead
 The order of the chip's 32 steps was written from memory, which very probably includes how LGPL emulators do it (pc/3rd/lakesnes/README.md). The lead's view: such timings are facts about the hardware, the code is new, and every step was measured
 against Mesen2; so it is installed. Whether that is good enough for a published MIT program is the user's decision. Without it: the version before is in build/scratch/lead/before_sound, and the echo differs again.
+The user, 2026-12-25: "Decision 7 is accepted for DKC2 and for both sisters." So the repaired chip stays in the published program.
 ## 8. The asset files hold every byte of the ROM, code included (for the user to confirm)       2026-12-25, by the lead
 Question: decision 5 says no copy of the ROM is kept. The files left out the code "because the program has it as C". But the game reads its own code as data where an index passes the end of a table
 ($BCFA00 boxes by number, $B3D221, $B9EA58), and a scan finds no bound: 229 tables have code within reach of their index. A camera tour of level 16 then differed from the run with the ROM from logic frame 2060.
@@ -33,3 +34,10 @@ display's pace (about 0.16 % slower on 60.0 Hz) with the sound stretched to matc
 works with variable refresh and can switch the display to about 120 Hz. Never in `--parity`; the game's logic and memory stay identical frame by frame. Not wanted: blending frames.
 Because: the user chose it ("match display on by default sure"). It changes the game's real-time speed slightly, which the user knows. Would change it: the user hearing or feeling the difference.
 State: being built by the agent `pace`; not in the program yet.
+## 10. Zoom out: more of the level at a smaller scale       2026-12-25, by the user after playing on Windows
+Question: the wide and tall view fills the window at the largest scale; the user wants to see more of the level instead, with the Kongs smaller.
+Decided: an Enhanced setting, off at first, never in `--parity`: the largest view the level allows, fitted into the window. How far the view can go beyond 71 pixels at the sides and 72 lines above and below
+is measured first; where it cannot be shown honestly (things the game has not woken, layers without a map) it does not go further. The game's logic and memory stay identical frame by frame.
+Because: the user picked it ("just zoom out from where the default zoom in the game is ... as a toggle"). State: being built (agent `tall`); docs/wide.md will have the rule.
+State 2026-12-25 night (decision 10): built, with variants in `dkc2.ini` for the user to try ("build out everything and i'll try the variants later"): `zoom_follows = room | level`, `room_end = slide |
+slide_both | middle` (docs/wide.md). The defaults are room and slide; which stay, and whether they get rows in the menu, is the user's to say after trying.

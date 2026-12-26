@@ -174,7 +174,7 @@ def form_png(body, raw, name):
         want = np.array([[min(y // 8 * across + x // 8, n) for x in range(width)] for y in range(height)])
         need(len(colours) == n and (colours == rom_colours(int(name[-8:-4], 16), n)).all() and (np.where(want < n, dots, 0) == np.where(want < n, want, 0)).all(), name + ": the colours")
         return 0
-    if name.startswith("tiles/"):
+    if name.startswith("tiles/") or name.startswith("screens/tiles_"):
         file, size, packed, bits, runs = blocks_by_file()[name]
         block = find_assets.unpack.unpack(raw, 0)[0] if packed else raw
         whole = block + bytes(-len(block) % (8 * bits))
@@ -252,14 +252,152 @@ def form_txt(body, raw, name):
     out = b""
     for line in text.splitlines():
         if line.startswith("#"): continue
-        for letters, label, number in re.findall(r'"([^"]*)"|(\w+):|([0-9A-F]+)', line):
+        for letters, remark, label, number in re.findall(r'"([^"]*)"|(#.*)|(\w+):|([0-9A-F]+)', line):      # a remark may follow the numbers of a line
             if number: out += bytes.fromhex(number)[::-1]
-            elif not label: out += letters.encode("ascii")
+            elif not label and not remark: out += letters.encode("ascii")
     need(out == raw, name + ": the numbers or letters")
+    if name in ("levels/things.txt", "levels/stages.txt", "levels/demonstrations.txt") or name.startswith("screens/words_"): lines_as_the_game_reads(text, name)
     return own
 
 
-FORMS = {"bin": form_bin, "wav": form_wav, "png": form_png, "json": form_json, "txt": form_txt}
+def lines_as_the_game_reads(text, name):
+    """The bytes are right however the lines are cut. That they are cut where the game's own pointers say (docs/loader.md) is looked at here: each list of things, and each stage's
+    description, begins at a line with its place in front, and ends as such a thing ends"""
+    lines = [re.sub(r"\s*#.*", "", l) for l in text.splitlines()]
+    lines = [l for l in lines if l.strip()]
+    words = lambda l: [x for x in l.split() if not x.endswith(":")]
+    place = lambda l: int(l.split()[0][:-1], 16) if re.match(r"[0-9A-F]{4}:", l) else None
+    if name.startswith("screens/words_"):               # as wide as a map of the picture chip, so that a line of the file is a line of the screen
+        rows = [words(l) for l in lines]
+        need(all(len(x) == 4 for r in rows for x in r) and all(len(r) == 32 for r in rows[:-1]) and 0 < len(rows[-1]) <= 32, name + ": not 32 words in a line")
+        return
+    if name == "levels/demonstrations.txt":
+        turns = [int(words(l)[0], 16) for l in lines[:4]]
+        need([place(l) for l in lines[4:] if place(l) is not None] == sorted(set(turns)), name + ": the recordings do not begin where the list says")
+        at = 0x958E + 8
+        for l in lines[4:]:
+            need(place(l) in (None, at) and (len(words(l)) == 3 if place(l) else len(words(l)) in (1, 2, 3)), "%s: %04X: not a line of a recording: %s" % (name, at, l))
+            at += sum(len(x) // 2 for x in words(l))
+        return
+    if name == "levels/things.txt":
+        table = [int(words(l)[0], 16) for l in lines[:196]]
+        need([l.split()[0] for l in lines[:196]] == ["%d:" % i for i in range(196)], name + ": the first 196 lines are not the list of the stages")
+        begins, things, i = set(), 0, 196
+        while i < len(lines):
+            need(place(lines[i]) is not None, "%s: a list begins without its place: %s" % (name, lines[i]))
+            begins.add(place(lines[i]))
+            while True:
+                w = words(lines[i]); i += 1
+                need(len(w) in (1, 4) and all(len(x) == 4 for x in w), "%s: not a thing: %s" % (name, lines[i - 1]))
+                if len(w) == 1: need(int(w[0], 16) & 15 == 0, "%s: a list ends with %s" % (name, w[0])); break
+                need(int(w[0], 16) & 15, "%s: a thing of kind 0 with a place: %s" % (name, lines[i - 1])); things += 1
+                need(i < len(lines) and place(lines[i]) is None, "%s: a list without an end before %s" % (name, lines[min(i, len(lines) - 1)]))
+        need(begins == set(table), "%s: %d lists begin where no stage says, %d stages have no list" % (name, len(begins - set(table)), len(set(table) - begins)))
+        need(things > 4000, name + ": %d things" % things)
+        return
+    need("numbers:" in lines and "looks:" in lines and "descriptions:" in lines, name + ": not cut into numbers, looks and descriptions (the program wrote it byte by byte: a description did not read as one)")
+    at = lines.index("numbers:")
+    table = [int(words(l)[0], 16) for l in lines[at + 1:at + 207]]
+    looks, described, used, i = set(), set(), set(), lines.index("looks:") + 1
+    while lines[i] != "descriptions:":
+        need(place(lines[i]) is not None and [len(x) for x in words(lines[i])] == [4] * 6 + [2, 2, 4, 4, 2, 4], "%s: not a look: %s" % (name, lines[i]))
+        looks.add(place(lines[i])); i += 1
+    i += 1
+    while i < len(lines):
+        need(place(lines[i]) is not None and not words(lines[i]), "%s: a description begins without its place: %s" % (name, lines[i]))
+        described.add(place(lines[i])); i += 1
+        kind = int(words(lines[i])[0], 16)
+        need(kind <= 6 and len(words(lines[i])) == (2 if kind == 1 else 1), "%s: the kind in %s" % (name, lines[i])); i += 1
+        if kind in (4, 5): continue
+        used.add(int(words(lines[i])[0], 16)); i += 1
+        while i < len(lines) and place(lines[i]) is None: last = words(lines[i]); i += 1
+        need(last == ["FFFF"], "%s: a description ends with %s" % (name, last))
+    need(described == set(table), "%s: %d descriptions begin where no number says, %d numbers have none" % (name, len(described - set(table)), len(set(table) - described)))
+    need(used <= looks and len(looks) >= 51, "%s: %d looks, %d of the stages' are not among them" % (name, len(looks), len(used - looks)))
+
+
+# the scripts (docs/assets.md, "Scripts"): name -> (the command's byte or None, bytes of the whole command), written here once more from the documents of the areas
+SCRIPTS = {"objects/animations.txt": {     # docs/anim.md
+    "show": (None, 3), "again": (0x80, 1), "call": (0x81, 3), "go_to": (0x82, 3), "wait_for": (0x83, 3), "each_frame": (0x84, 3), "rider": (0x85, 6), "rider_at": (0x86, 10), "ride_at": (0x87, 8),
+    "ride_place": (0x88, 5), "holder": (0x89, 6), "holder_at": (0x8A, 10), "hold_at": (0x8B, 8), "hold_place": (0x8C, 5), "partner": (0x8D, 8), "sound": (0x8E, 3), "if": (0x8F, 5),
+    "call_and_start": (0x90, 5), "gosub": (0x91, 4), "return": (0x92, 2), "sound_if_near": (0x93, 3), "again_94": (0x94, 1)}}
+
+
+# docs/sound.md: the commands of songs and effects; a note ($80 rest, $81-$DF, $E0, $E1) has a length of 0, 1 or 2 bytes behind it (None)
+SOUND = {"block": (None, 4), "tune": (None, 18), "tune_at": (None, 2), "effects": (None, 2), "effect_at": (None, 2), "rest": (0x80, None), "kept_1": (0xE0, None), "kept_2": (0xE1, None)}
+for code, word, more in ((0, "end", 0), (1, "sample", 1), (2, "volume", 2), (3, "go_to", 2), (4, "call_times", 3), (5, "return", 0), (6, "length_for_all", 1), (7, "length_each", 0), (8, "slide_up", 5),
+                         (9, "slide_down", 5), (0xA, "slide_off", 0), (0xB, "tempo", 1), (0xC, "tempo_add", 1), (0xD, "vibrato", 3), (0xE, "vibrato_off", 0), (0xF, "vibrato_later", 4), (0x10, "envelope", 2),
+                         (0x12, "fine_tune", 1), (0x13, "transpose", 1), (0x14, "transpose_add", 1), (0x15, "echo", 3), (0x16, "echo_on", 0), (0x17, "echo_off", 0), (0x18, "echo_filter", 8),
+                         (0x19, "noise_clock", 1), (0x1A, "noise_on", 0), (0x1B, "noise_off", 0), (0x1C, "keep_1", 1), (0x1D, "keep_2", 1), (0x1E, "volume_pairs", 4), (0x1F, "echo_length", 1),
+                         (0x20, "volume_pair_1", 0), (0x21, "call", 2), (0x22, "voice", 7), (0x23, "volume_both", 1), (0x24, "volume_of_tune", 1), (0x26, "bend_up", 4), (0x27, "bend_down", 4),
+                         (0x2B, "long_lengths", 0), (0x2C, "short_lengths", 0), (0x30, "echo_off_30", 0), (0x31, "volume_pair_2", 0), (0x32, "echo_off_32", 0)):
+    SOUND[word] = (code, 1 + more)
+for i in range(0x81, 0xE0): SOUND["c-c#d-d#e-f-f#g-g#a-a#b-"[(i - 0x81) % 12 * 2:][:2] + str((i - 0x81) // 12)] = (i, None)
+
+
+# docs/loader.md: the spawn scripts. A command is a word; `set` is a field below 80 and its value
+SPAWN = {"set": (None, 4), "end": (0x8000, 2), "animation": (0x8100, 4), "include": (0x8300, 4), "colours": (0x8400, 4), "flips": (0x8500, 4), "beside": (0x8600, 6), "set_mirrored": (0x8700, 6),
+         "where_touched": (0x8800, 2), "shared_tiles": (0x8900, 10), "fields": (0x8A00, 28), "flips_stage": (0x8B00, 4), "colours_8c": (0x8C00, 4), "colours_number": (0x8D00, 4), "shared_tiles_number": (0x8E00, 10)}
+SCRIPTS["objects/spawn_scripts.txt"] = SPAWN
+
+
+def script_kind(name):
+    if name in SCRIPTS: return SCRIPTS[name]
+    if re.fullmatch(r"sound/(song_\d\d|effects_[0-9A-F]{6})\.txt", name): return SOUND
+    return None
+
+
+def form_script(body, raw, name):
+    """a command in each line: its name gives its byte, the numbers behind it the others, and the line is as long as the command; the place in front is the place"""
+    out, commands, scripts, base = b"", script_kind(name), False, 0
+    places, targets = {}, []                                 # where a line is and whether it is a command; the places that commands and lists name
+    PLACES = {"go_to": [-2], "if": [-2], "gosub": [-2], "call_times": [-2], "tune": range(0, 16, 2), "tune_at": [0], "effect_at": [0], "include": [-2]}
+    if commands is SOUND: PLACES["call"] = [-2]
+    if commands is SPAWN: base = 0x047E                      # bank FF from there on
+    listed = []
+    for line in body.decode("ascii").splitlines():
+        words = re.split(r"(?:^|\s)#", line)[0].split()
+        if not words: continue
+        here = b""
+        place = int(words[0][:-1], 16) if re.fullmatch("[0-9A-F]+:", words[0]) else None
+        words = [x for x in words if not x.endswith(":")]
+        if words and words[0] in commands:
+            code, length = commands[words[0]]
+            here = b"" if code is None else code.to_bytes(2, "little") if code > 0xFF else bytes([code])
+            here += b"".join(bytes.fromhex(x)[::-1] for x in words[1:])
+            need(len(here) == length if length else 1 <= len(here) <= 3 and all(len(x) == 2 for x in words[1:]), "%s: %s is not as long as that command" % (name, line))
+            if words[0] == "show": need(here[0] < 0x80, "%s: %s: a time of 80 or more is a command" % (name, line))
+            if words[0] == "set": need(int.from_bytes(here[:2], "little") < 0x80, "%s: %s: no field of an object" % (name, line))
+            if words[0] == "block": base, scripts = int(words[1], 16) - 4, True          # the places of a block are those in the sound chip's memory
+        else:
+            need(all(re.fullmatch("[0-9A-F]+", x) for x in words), "%s: %s: no command of that name" % (name, line))
+            here = b"".join(bytes.fromhex(x)[::-1] for x in words)
+        if place is not None and scripts: need(place == base + len(out), "%s: %s is at %X" % (name, line, base + len(out)))
+        if scripts and here: places[base + len(out)] = bool(words and words[0] in commands)
+        elif here and commands is SPAWN: listed.append(int.from_bytes(here[:2], "little"))                         # the list of 274: not every entry is a script
+        elif here and commands is not SOUND: targets.append((int.from_bytes(here[:2], "little"), line))           # the list of the animations
+        if words and words[0] in commands and words[0] in PLACES and (commands is SOUND or words[0] != "call"):
+            for k in PLACES[words[0]]: targets.append((int.from_bytes(here[k:][:2], "little"), line))
+        scripts = scripts or line.startswith("scripts:")
+        out += here
+    need(out == raw, name + ": the commands")
+    # The bytes are right however the lines are cut. That they are cut as the game reads them: every place that a list or a command names inside the file is the beginning of a line with a command
+    first, end = (base + 4, base + len(out)) if commands is SOUND else (min(places), base + len(out))
+    if commands is SPAWN:                                    # the kinds of things name scripts, too: read from their own file
+        kinds = data(os.path.join(FOLDER[0], "objects/script_numbers.txt")).decode()
+        targets += [(int(x, 16), "objects/script_numbers.txt, " + l) for l in kinds.splitlines() if not l.startswith("#") for x in l.split()[1:2]]
+        no_script = [t for t in listed if first <= t < end and not places.get(t)]
+        need(len(listed) == 274 and len(no_script) <= 8, "%s: %d entries of the list name a place where no command begins" % (name, len(no_script)))
+    inside = [(t, line) for t, line in targets if first <= t < end]
+    for t, line in inside: need(places.get(t), "%s: %s names %04X, where no command begins" % (name, line.strip(), t))
+    need(len(raw) <= 4 or inside, name + ": no command names a place")
+    return 0
+
+
+def form_txt_or_script(body, raw, name): return form_script(body, raw, name) if script_kind(name) else form_txt(body, raw, name)
+
+
+FORMS = {"bin": form_bin, "wav": form_wav, "png": form_png, "json": form_json, "txt": form_txt_or_script}
 
 
 # ---- the catalogue --------------------------------------------------------------------------------------------------------------
@@ -352,10 +490,20 @@ def memory(text): return re.findall(r"memory: (\w+), frame (\d+)", text)
 
 
 def no_rom_in(folder):
-    """no file there is the ROM or a large part of it: none is longer than a twentieth. (Which places of the ROM a file holds: the test "catalogue". Pieces of 32 KiB and more in a row do
-    occur: samples, scripts and pictures lie like that in the ROM, too.)"""
+    """no file there is the ROM or a large part of it: none holds a twentieth of it. (Which places of the ROM a file holds: the test "catalogue". Pieces of 32 KiB and more in a row do
+    occur: samples, scripts and pictures lie like that in the ROM, too.) A plain file is as long as its piece of the ROM. A text is several times longer than the bytes it stands for
+    (the animations: 36787 bytes of the ROM as 236528 bytes of text), so for the files with a form the list's number of bytes in the ROM counts, and the size only up to a quarter of the ROM"""
+    in_rom = {}
+    for line in open(os.path.join(folder, "contents.txt")).read().splitlines()[1:]:
+        f = line.split()
+        if len(f) == 4 and not line.startswith((" ", "#")): in_rom[f[0]] = int(f[3])
     for d, _, fs in os.walk(folder):
-        for f in fs: need(os.path.getsize(os.path.join(d, f)) < SIZE // 20, "%s has %d bytes" % (f, os.path.getsize(os.path.join(d, f))))
+        for f in fs:
+            name, size = os.path.relpath(os.path.join(d, f), folder), os.path.getsize(os.path.join(d, f))
+            if name == "contents.txt": continue
+            need(name in in_rom, "%s is not in the list" % name)
+            need(in_rom[name] < SIZE // 20, "%s holds %d bytes of the ROM" % (name, in_rom[name]))
+            need(size < (SIZE // 20 if name.endswith(".bin") else SIZE // 4), "%s has %d bytes" % (name, size))
 
 
 def fresh(a, name):
@@ -434,7 +582,7 @@ def damaged(a):
             open(assets + "contents.txt", "wb").write(t + b"end %08x\n" % zlib.crc32(t))
         return do
     same_size = [(x, y) for i, x in enumerate(names) for y in names[i + 1:] if os.path.getsize(assets + x) == os.path.getsize(assets + y) and good[x] != good[y]]
-    song, start = "sound/song_01.bin", "program/start_code.bin"
+    song, start = "sound/program.bin", "program/start_code.bin"           # two plain files (`song`: it was one until the songs became text)
     def forged():                                                            # other contents, and the list says it is right
         old = data(assets + start); new = bytes([old[0] ^ 1]) + old[1:]
         open(assets + start, "wb").write(new)
@@ -450,17 +598,31 @@ def damaged(a):
             open(assets + name, "wb").write(new)
             edit_list(lambda t: t.replace("%s %d %08x" % (name, len(old), zlib.crc32(old)), "%s %d %08x" % (name, len(new), zlib.crc32(new))))()
         return do
+    def renamed(name, change):                                               # a readable file with another number or another command in it, and the list made to fit
+        def do():
+            old = data(assets + name); new = change(old)
+            need(new != old, "the test did not change %s" % name)
+            open(assets + name, "wb").write(new)
+            edit_list(lambda t: t.replace("%s %d %08x" % (name, len(old), zlib.crc32(old)), "%s %d %08x" % (name, len(new), zlib.crc32(new))))()
+        return do
     first = names[0]
     cases = [("a bit in " + n, flip(n, 12345), n) for n in names[::9]] + [
         ("cut", cut(song, 1), song), ("empty", cut(start, os.path.getsize(assets + start)), start), ("longer", lambda: open(assets + song, "ab").write(b"x"), song),
         ("missing", lambda: os.unlink(assets + song), song), ("an empty folder instead", lambda: (os.unlink(assets + song), os.mkdir(assets + song)), song),
         ("the list is missing", lambda: os.unlink(assets + "contents.txt"), "contents.txt"), ("the list, a bit", flip("contents.txt", 5000), "contents.txt"),
         ("the list, cut", cut("contents.txt", 700), "contents.txt"), ("the list, empty", cut("contents.txt", os.path.getsize(assets + "contents.txt")), "contents.txt"),
-        ("swapped", swap("sound/song_01.bin", "sound/song_02.bin"), song), ("forged", forged, start),
+        ("swapped", swap(song, "program/not_translated.bin"), "program/not_translated.bin"), ("forged", forged, start),     # the one that the list has first is named
+        *[("a number changed in %s, with the right checksum in the list" % n, renamed(n, lambda old: re.sub(rb"(\n[0-9A-F]{4}: [a-z_#0-9-]+ [0-9A-F]*)([0-9A-F])\b", lambda m: m.group(1) + (b"1" if m.group(2) == b"0" else b"0"), old, count=1)), n)
+          for n in ("objects/animations.txt", "sound/song_03.txt", "sound/effects_F2E730.txt", "objects/spawn_scripts.txt") if n in names],
+        *[("a number changed in %s, with the right checksum in the list" % n, renamed(n, lambda old, x=x, y=y: old.replace(x, y, 1)), n)
+          for n, x, y in (("levels/things.txt", b"\n 0001 0289 ", b"\n 0001 0288 "), ("levels/stages.txt", b"\n 0000    # kind 0", b"\n 0001    # kind 0")) if n in names],
+        *[("another command of the same length in %s, with the right checksum in the list" % n, renamed(n, lambda old, x=x, y=y: old.replace(x, y, 1)), n)
+          for n, x, y in (("objects/animations.txt", b": call ", b": sound "), ("sound/song_03.txt", b": sample ", b": tempo "), ("sound/song_03.txt", b": c-2 ", b": c#2 "),
+                          ("objects/spawn_scripts.txt", b": colours_number ", b": animation ")) if n in names],
         *[("other contents with the right checksum in the list, " + e, disguised(e), next(x for x in names if x.endswith(e))) for e in sorted({os.path.splitext(x)[1] for x in names} - {".bin"})],
         ("the list names a file outside", edit_list(lambda t: t.replace(first + " ", "../" + first + " ")), "contents.txt"),
         ("the list: a place outside the ROM", edit_list(lambda t: re.sub(r"\n  [0-9a-f]+\+", "\n  3ffffff+", t, count=1)), "contents.txt"),
-        ("the list: a line gone", edit_list(lambda t: re.sub(r"sound/song_01\.bin.*\n(  .*\n)+", "", t)), song),
+        ("the list: a line gone", edit_list(lambda t: re.sub(r"sound/program\.bin.*\n(  .*\n)+", "", t)), song),
         ("the list: another version", edit_list(lambda t: t.replace("dkc2 assets 2", "dkc2 assets 3", 1)), "version")]
     if same_size: cases.append(("swapped, of equal size", swap(*same_size[0]), same_size[0][0]))
     for what, do, wanted in cases:
@@ -512,7 +674,8 @@ def no_room(a):
 
 
 def upgrade(a):
-    """a user folder as the version of 2026-12-24 leaves it: ROM copy, settings, battery memory, a state. All stay but the copy; a ROM anywhere else stays, too"""
+    """a user folder as the version of 2026-12-24 leaves it: ROM copy, settings, battery memory, a state. All move to the program (docs/frontend.md) and are as before, but the copy,
+    whose name the player's own ROM has there: it stays behind, goes, and the usual folder with it; a ROM anywhere else stays, too"""
     need(a.old, "--old PROGRAM: the version without asset files, to make the folder with")
     settings = lambda ini: {re.sub(r"\s*#.*", "", l) for l in ini.decode().splitlines() if "=" in l.split("#")[0]}
     beside, keep = fresh(a, "program of upgrade"), fresh(a, "user folder of upgrade") + "/dkc2"
@@ -532,24 +695,30 @@ def upgrade(a):
         # what a program makes of this folder with the same script: the game itself writes, too. The old one has another front end by now, so other states and settings: --twin has the same
         old = window(a, None, start, env=env, program=a.twin or a.old)
         expected = {f: h for f, h in tree(user).items() if not f.startswith("assets/")}
+        twin_settings = settings(data(user + "/dkc2.ini"))
         shutil.rmtree(user); shutil.copytree(keep, user)
         program = shutil.copy(a.program, beside); shutil.copy(ROM, beside + "/dkc2.sfc")          # the player's own ROM, with the very name
         text = window(a, None, start, env=env, program=program)
-        after = tree(user)
-        need("assets: written" in text and "old copy of the ROM is removed" in text, text[-900:])
-        need("dkc2.sfc" not in after and data(beside + "/dkc2.sfc") == data(ROM), "the wrong ROM is gone")
-        need(sorted(os.listdir(beside)) == sorted(["dkc2.sfc", os.path.basename(program)]), "written beside the program: %s" % os.listdir(beside))
+        after = tree(beside)
+        need("assets: written" in text and "old copy of the ROM is removed" in text and "are beside the program now" in text, text[-900:])
+        need(data(beside + "/dkc2.sfc") == data(ROM), "the wrong ROM is gone")
+        need(not os.path.exists(user), "the usual folder is still there: %s" % (os.path.isdir(user) and os.listdir(user)))
+        need(not os.path.exists(beside + "/dkc2-moving"), "dkc2-moving is left beside the program")
         for f in expected:
             need(f in after or f == "dkc2.sfc", f + " is missing")
-            if f != "dkc2.sfc": need(after[f] == expected[f], f + " is not what %s leaves after the same start" % ("the twin" if a.twin else "the old program"))
+            # dkc2.ini: every line the twin writes must be there; the program may write more (settings that came after the twin was built: zoom_follows and room_end of
+            # 2026-12-25, which made the whole file differ). The other files byte for byte.
+            if f == "dkc2.ini": need(twin_settings <= settings(data(beside + "/dkc2.ini")), "dkc2.ini lacks or changes lines of the twin's: %s" % sorted(twin_settings - settings(data(beside + "/dkc2.ini"))))
+            elif f != "dkc2.sfc": need(after[f] == expected[f], f + " is not what %s leaves after the same start" % ("the twin" if a.twin else "the old program"))
         need(all(f in after for f in before if f != "dkc2.sfc"), "a file is gone: %s" % sorted(set(before) - set(after)))
-        lost = old_settings - settings(data(user + "/dkc2.ini"))
+        lost = old_settings - settings(data(beside + "/dkc2.ini"))
         need(len(old_settings) > 20 and not lost, "dkc2.ini has lost or changed: %s" % sorted(lost))
-        need("volume = 37" in data(user + "/dkc2.ini").decode(), "the settings are lost")
+        need("volume = 37" in data(beside + "/dkc2.ini").decode(), "the settings are lost")
         need("Loaded" in text and int(memory(text)[0][1]) > 1400 and memory(text) == memory(old), "the state was not loaded, or not as by the old program: " + text[-900:])
         text = window(a, None, "40:memory,41:quit", env=env, program=program)
         need("assets: read" in text and memory(text), "the start after it: " + text[-600:])
-        open(user + "/dkc2.sfc", "wb").write(bytes(SIZE))                    # a file of that name that is something else is left alone
+        need(not os.path.exists(user), "the start after it made the usual folder again")
+        os.makedirs(user); open(user + "/dkc2.sfc", "wb").write(bytes(SIZE))  # a file of that name that is something else is left alone, and so is the folder: the files beside the program count
         window(a, None, "40:memory,41:quit", env=env, program=program)
         need(data(user + "/dkc2.sfc") == bytes(SIZE), "a foreign file was removed")
     return "kept: " + " ".join(sorted(f for f in before if f != "dkc2.sfc"))
@@ -595,8 +764,30 @@ def earlier_table(a):
     return lacks_code(a, a.step3, "earlier table", lambda d: b"dkc2 assets 2" in data(d + "/contents.txt")[:20] and not os.path.exists(d + "/program/seen_running.bin"))
 
 
+def published_table(a):
+    """a folder of the files as they were published on 2026-12-25 before more of them became text (animations and the others as plain files): it has every byte, so the game
+    starts from it without the ROM, the same play as from a fresh folder, and the folder is written anew in the forms of today"""
+    need(a.published, "--published PROGRAM: a headless program with the asset table published on 2026-12-25 (animations still a plain file)")
+    folder, whole = fresh(a, "published table"), fresh(a, "published table, new")
+    subprocess.run([a.published, "--import", ROM, folder + "/assets"], check=True)
+    need(os.path.exists(folder + "/assets/program/seen_running.bin") and os.path.exists(folder + "/assets/objects/scripts.bin"), "not a folder of that version")
+    before = tree(folder + "/assets")
+    fresh_play = window(a, whole, PLAY, ROM, env=LEVEL)
+    text = window(a, folder, PLAY, env=LEVEL)                                # no ROM
+    need("assets: read" in text and "assets: written anew" in text and "start screen" not in text and "trouble" not in text, "not read and written anew without the ROM: " + text[-600:])
+    need(memory(text) and memory(text) == memory(fresh_play), "not the same play as from a fresh folder: %s %s" % (memory(text), memory(fresh_play)))
+    after = tree(folder + "/assets")
+    need(after == tree(whole + "/assets") and after != before, "the folder is not what a fresh import makes")
+    need(not [f for f in os.listdir(folder) if f.startswith("assets.")], "left over: %s" % os.listdir(folder))
+    text = window(a, folder, "40:memory,41:quit")
+    need("assets: read" in text and "written" not in text and memory(text), "the start after it: " + text[-500:])
+    return "read without the ROM and written anew: %d files before, %d now, %d of them new or changed; memory %s at frame %s as from a fresh folder" % (
+        (len(before), len(after), sum(1 for f in after if before.get(f) != after[f])) + memory(fresh_play)[0])
+
+
 def folders(a):
-    """beside the program if one can write there; else, or if there are files from before, the user's folder; a finished folder beside a program one cannot write to"""
+    """beside the program if one can write there; else the user's folder; a finished folder beside a program one cannot write to; files in the user's folder move to the program as
+    soon as one can write there (more on that: tools/check_window.py, files_moved and the tests after it)"""
     if a.wine: return "not under Wine"
     home, beside = fresh(a, "home of folders"), fresh(a, "program of folders")
     env, user = {"HOME": home, "XDG_DATA_HOME": home + "/data"}, home + "/data/dkc2"
@@ -608,12 +799,17 @@ def folders(a):
     finally: os.chmod(beside, 0o755)
     need("assets: read" in text and memory(text) and os.listdir(user) == ["dkc2.ini"], "2: %s\n%s" % (os.listdir(user), text[-500:]))
     shutil.rmtree(beside + "/assets")
-    text = window(a, None, "40:quit", ROM, env=env, program=program)         # now there are files in the user's folder
+    os.chmod(beside, 0o555)
+    try: text = window(a, None, "40:quit", ROM, env=env, program=program)    # nothing can be written beside the program: the files are made in the user's folder
+    finally: os.chmod(beside, 0o755)
     need(os.path.isdir(user + "/assets") and not os.path.exists(beside + "/assets"), "3: %s %s" % (os.listdir(beside), os.listdir(user)))
+    text = window(a, None, "40:memory,41:quit", env=env, program=program)    # now one can write there: they move
+    need("are beside the program now" in text and "assets: read" in text and memory(text), "4: " + text[-500:])
+    need(os.path.isdir(beside + "/assets") and os.path.exists(beside + "/dkc2.ini") and not os.path.exists(user), "4: %s %s" % (os.listdir(beside), os.path.exists(user) and os.listdir(user)))
     return ""
 
 
-PLAYER = [first_start, damaged, interrupted, no_room, upgrade, older_files, earlier_table, folders]
+PLAYER = [first_start, damaged, interrupted, no_room, upgrade, older_files, earlier_table, published_table, folders]
 
 
 def check_player(a):
@@ -635,12 +831,13 @@ def main():
     ap.add_argument("--twin", help="for upgrade: a window program with the same front end and asset files done in another way; without it --old has to have the same front end")
     ap.add_argument("--plain", help="for older_files: a headless program that writes the plain files of 2026-12-24")
     ap.add_argument("--step3", help="for earlier_table: a headless program of the step 3 published on 2026-12-24, whose files lack the code that was seen running")
+    ap.add_argument("--published", help="for published_table: a headless program with the asset table published on 2026-12-25, before animations, songs and the others became text")
     ap.add_argument("--wine", help="the wine to run --program (a .exe) with"); ap.add_argument("--prefix", default=os.path.join(ROOT, "build/wine"), help="Wine's folder (WINEPREFIX)"); ap.add_argument("--out", default=os.path.join(ROOT, "build/check_assets"))
     ap.add_argument("--levels", default="all"); ap.add_argument("--seeds", default="1"); ap.add_argument("--replays", default="all"); ap.add_argument("--native", action="store_true")
     ap.add_argument("--frames", type=int, default=4000); ap.add_argument("--shots", type=int, default=100, help="a picture every so many logic frames"); ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--part", help="i/n: only every n-th play")
     a = ap.parse_args()
-    for k in ("exe", "strict", "program", "old", "plain", "step3", "twin", "out", "prefix"): setattr(a, k, getattr(a, k) and os.path.abspath(getattr(a, k)))
+    for k in ("exe", "strict", "program", "old", "plain", "step3", "twin", "published", "out", "prefix"): setattr(a, k, getattr(a, k) and os.path.abspath(getattr(a, k)))
     try: ok = {"plays": check_plays, "catalogue": check_catalogue, "player": check_player}[a.what](a)
     except Failed as e: print("FAIL", e); ok = False
     sys.exit(not ok)

@@ -8,7 +8,8 @@
  * For tests (tools/check_window.py), environment variables: DKC2_ACTIONS="tick:action,..." (see script_action; a tick is one picture shown,
  * of the game or of the menu), DKC2_FAST=1 no waiting, DKC2_LOG=1 prints what the player is told, DKC2_TRACE=1 a line for each checkpoint,
  * DKC2_RANDOM=seed buttons that depend only on the frame's number, DKC2_LEVEL=n a new game goes to that level, DKC2_NO_DIALOG=1 opens no
- * other program, DKC2_NEW=1 does not ask whether to go on with the last game, DKC2_SCREENS (ui_extra.c), DKC2_DUMP (trace_dump_state), DKC2_SOUND_CLOCK=n an imagined sound card whose clock is n millionths fast. */
+ * other program, DKC2_NEW=1 does not ask whether to go on with the last game, DKC2_SCREENS (ui_extra.c), DKC2_DUMP (trace_dump_state), DKC2_SOUND_CLOCK=n an imagined sound card whose clock is n millionths fast,
+ * DKC2_DISPLAY_HZ=n an imagined display with n pictures a second: with vsync the program is kept waiting for it. */
 #define SDL_MAIN_HANDLED
 #include <math.h>
 #include <stdarg.h>
@@ -28,6 +29,7 @@
 #include "native.h"
 #include "savestate.h"
 #include "rewind.h"
+#include "ui_log.h"
 
 enum { LINES = 224 };
 #define NAME "Donkey Kong Country 2"
@@ -36,8 +38,8 @@ static const double frame_rate = 21477270.0 / 357366;               /* 60.0988 p
 SDL_Window *window;
 SDL_Renderer *renderer;
 static SDL_Texture *texture, *scaled;
-static uint32_t shown[LINES * WIDE_ROW];              /* the last whole picture of the game */
-static int shown_w = 256, shown_left, console_w = 256;        /* where the console's part of it is (video_wide.h) */
+static uint32_t shown[WIDE_LINES * WIDE_ROW];         /* the last whole picture of the game */
+static int shown_w = 256, shown_h = LINES, shown_left, shown_top, console_w = 256;    /* its size; where the console's part of it is (video_wide.h) */
 static bool testing_fast, test_log, test_trace;
 static bool unfocused, minimised, playing, settings_changed, folder_ok;
 static char message[256];
@@ -103,8 +105,9 @@ static void battery_save(bool now) {
 
 /* ================================================ picture ================================================ */
 
-const uint32_t *window_picture(int *w, int *pitch) { *w = console_w; *pitch = WIDE_ROW; return shown + shown_left; }
+const uint32_t *window_picture(int *w, int *pitch) { *w = console_w; *pitch = WIDE_ROW; return shown + shown_top * WIDE_ROW + shown_left; }
 const uint32_t *window_whole_picture(int *w, int *pitch) { *w = shown_w; *pitch = WIDE_ROW; return shown; }
+int window_whole_lines(void) { return shown_h; }
 
 static void free_texture(SDL_Texture **t) { if (*t) SDL_DestroyTexture(*t); *t = NULL; }
 static void have_texture(SDL_Texture **t, int access, int w, int h, SDL_ScaleMode mode) {
@@ -117,20 +120,77 @@ static void have_texture(SDL_Texture **t, int access, int w, int h, SDL_ScaleMod
     if (*t) SDL_SetTextureScaleMode(*t, mode);
 }
 static int wide_wanted(void) { return !settings.wide_view || profile_parity ? 0 : settings.square_pixels ? WIDE_SQUARE : WIDE_TV; }
-static double picture_shape(void) { return (settings.square_pixels ? 256.0 / LINES : 4.0 / 3) * (256 + 2 * wide_wanted()) / 256; }
+static double picture_shape(void) { return (settings.square_pixels ? 256.0 / LINES : 4.0 / 3) * (256 + 2 * wide_wanted()) / 256; }     /* of a window made for the picture */
+/* The view fills the window (docs/wide.md, "The view's size"): the console's picture is as large as fits into the window, and what the window has more than that, to the sides or
+ * above and below, shows more of the level: so many pixels of the game as fit there, up to WIDE_MOST at each side and TALL_MOST above and below. */
+/* "Zoomed out" (settings.wide_view == 2; docs/wide.md, "Zoom out"; DECISIONS 10): in a level the scale is smaller, so that more is seen in both directions, down to the first border:
+ * the most the view can show at the sides (WIDE_MOST) or above and below (TALL_MOST in the kinds of levels that grow there, nothing in the others: there the scale stays as it is,
+ * no band of nothing above a long flat level). A game pixel does not get smaller than ZOOM_PIXEL window pixels, so a small window keeps its size and a large one shows more.
+ * The scale depends on the window and on the kind of level only: it changes with the level, never in it. Menus, the map and all that is no level keep the largest scale. */
+enum { ZOOM_PIXEL = 3 };
+static double zoom_least_pixel(void) { const char *t = getenv("DKC2_ZOOM_PIXEL"); double v = t ? atof(t) : 0; return v > 0 ? v : ZOOM_PIXEL; }      /* for trying other rules */
+/* zoom_follows = room: the first border is also the room's: the view is not wider than the room the camera is in and, where the level grows upward, not higher. Then the scale
+ * changes when the camera comes into another room: by ZOOM_STEP of what is missing in each picture, and the view's size goes along without forgetting anything (wide_resize();
+ * *soft). With "Whole steps" the scale changes at once. */
+#define ZOOM_STEP 0.06
+static void view_wanted(int *more_x, int *more_y, bool *soft) {
+    static double zoom_now;
+    static bool zoom_known;
+    *more_x = *more_y = 0; *soft = false;
+    if (!settings.wide_view || profile_parity || ui_w < 1 || ui_h < 1) { zoom_known = false; return; }
+    double pixel = settings.square_pixels ? 1 : 4.0 / 3 * LINES / 256, scale = (double)ui_h / LINES;       /* window pixels for one line of the game */
+    if (ui_w / (256 * pixel) < scale) scale = ui_w / (256 * pixel);
+    bool whole = settings.scaling == SCALE_INTEGER && scale >= 1;
+    if (whole) scale = floor(scale);
+    int most_x = WIDE_FILL, most_y = TALL_MOST, kind = settings.wide_view == 2 ? wide_zoom_kind() : 0;
+    if (kind) {
+        most_x = WIDE_MOST;
+        int wide = 256 + 2 * WIDE_MOST, high = kind == 2 ? LINES + 2 * TALL_MOST : LINES, w, h;
+        bool known = settings.zoom_follows && wide_zoom_room(&w, &h);
+        if (known) { if (w < wide) wide = w < 256 ? 256 : w; if (kind == 2 && h < high) high = h < LINES ? LINES : h; }
+        double by_w = ui_w / (wide * pixel), by_h = (double)ui_h / high;
+        double out = by_w > by_h ? by_w : by_h, least = zoom_least_pixel();     /* the first border */
+        /* A shaft: a room that is narrower than the view could be and goes on upward or downward for more than the view's height (where the parrot carries the Kongs up). There the
+         * height leads, and beside the shaft's walls the view is black: there is nothing there. (The user, 2026-12-25: "not getting tall because the width is too small?") */
+        if (known && kind == 2 && w < 256 + 2 * WIDE_MOST && h >= LINES + 2 * TALL_MOST && settings.zoom_follows == 1) out = by_h;
+        if (out < least) out = least;
+        if (whole) out = ceil(out - 1e-9);
+        if (out > scale) out = scale;
+        if (!settings.zoom_follows || whole) scale = out;
+        else if (!known) { if (zoom_known) scale = zoom_now; else scale = out; }       /* (a state was loaded: the room is known again with the next picture) */
+        else {
+            if (!zoom_known || fabs(out - zoom_now) < 0.004 * out) zoom_now = out;
+            else zoom_now += (out - zoom_now) * ZOOM_STEP;
+            scale = zoom_now; zoom_known = true; *soft = true;
+        }
+    } else zoom_known = false;
+    double x = (ui_w / (scale * pixel) - 256) / 2, y = (ui_h / scale - LINES) / 2;
+    *more_x = (int)(whole ? floor(x) : floor(x + 0.5)); *more_y = (int)(whole ? floor(y) : floor(y + 0.5));
+    if (*more_x > most_x) *more_x = most_x;
+    if (*more_y > most_y) *more_y = most_y;
+    if (*more_x < 0) *more_x = 0;
+    if (*more_y < 0) *more_y = 0;
+}
+static void set_view(void) {
+    int x, y;
+    bool soft;
+    view_wanted(&x, &y, &soft);
+    wide_shift = settings.room_end ? 1 + settings.room_end : 0;
+    if (soft) wide_resize(x, y); else wide_set_view(x, y);
+}
 
 void window_draw_game(void) {
     ui_begin(renderer);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
     if (!playing) return;
-    have_texture(&texture, SDL_TEXTUREACCESS_STREAMING, shown_w, LINES, SDL_ScaleModeNearest);
+    have_texture(&texture, SDL_TEXTUREACCESS_STREAMING, shown_w, shown_h, SDL_ScaleModeNearest);
     if (!texture) return;
     SDL_UpdateTexture(texture, NULL, shown, WIDE_ROW * 4);
-    double shape = picture_shape();
+    double shape = (settings.square_pixels ? 1 : 4.0 / 3 * LINES / 256) * (shown_w / (console_w / 256)) / shown_h;      /* of the picture as it is: the console's, or the view */
     int h = ui_h, w = (int)lround(h * shape);
     if (w > ui_w) { w = ui_w; h = (int)lround(w / shape); }
-    if (settings.scaling == SCALE_INTEGER && h >= LINES) { h = h / LINES * LINES; w = (int)lround(h * shape); }
+    if (settings.scaling == SCALE_INTEGER && h >= shown_h) { h = h / shown_h * shown_h; w = (int)lround(h * shape); }
     SDL_Rect to = { (ui_w - w) / 2, (ui_h - h) / 2, w, h };
     if (settings.scaling == SCALE_SMOOTH) {
         SDL_SetTextureScaleMode(texture, SDL_ScaleModeLinear);
@@ -138,16 +198,19 @@ void window_draw_game(void) {
         return;
     }
     /* enlarge by whole numbers with hard edges, then smoothly the rest of the way: every pixel looks the same size */
-    int across = (w + shown_w - 1) / shown_w, down = (h + LINES - 1) / LINES;
+    int across = (w + shown_w - 1) / shown_w, down = (h + shown_h - 1) / shown_h;
     across = across < 1 ? 1 : across > 8 ? 8 : across;
     down = down < 1 ? 1 : down > 8 ? 8 : down;
-    if (w == shown_w * across && h == LINES * down) SDL_RenderCopy(renderer, texture, NULL, &to);
+    if (w == shown_w * across && h == shown_h * down) SDL_RenderCopy(renderer, texture, NULL, &to);
     else {
-        have_texture(&scaled, SDL_TEXTUREACCESS_TARGET, shown_w * across, LINES * down, SDL_ScaleModeLinear);
+        bool changing = settings.wide_view == 2 && settings.zoom_follows && shown_w <= 256 + 2 * WIDE_MOST;        /* the view's size changes picture by picture: one texture for all sizes */
+        int room_w = changing ? 256 + 2 * WIDE_MOST : shown_w, room_h = changing ? WIDE_LINES : shown_h;
+        have_texture(&scaled, SDL_TEXTUREACCESS_TARGET, room_w * across, room_h * down, SDL_ScaleModeLinear);
+        SDL_Rect part = { 0, 0, shown_w * across, shown_h * down };
         if (scaled && !SDL_SetRenderTarget(renderer, scaled)) {
-            SDL_RenderCopy(renderer, texture, NULL, NULL);
+            SDL_RenderCopy(renderer, texture, NULL, &part);
             SDL_SetRenderTarget(renderer, NULL);
-            SDL_RenderCopy(renderer, scaled, NULL, &to);
+            SDL_RenderCopy(renderer, scaled, &part, &to);
         } else SDL_RenderCopy(renderer, texture, NULL, &to);
     }
     if (settings.scaling == SCALE_SCANLINES || settings.scaling == SCALE_CRT) extra_draw_tv(texture, &to, settings.scaling == SCALE_CRT);
@@ -188,25 +251,58 @@ static void draw_picture(const char *note) {
 
 static double next_picture;                           /* in ticks of the clock */
 static unsigned long late_pictures, pictures_dropped;
+static double imagined_display;                       /* DKC2_DISPLAY_HZ, for tests: the drivers without a display do not wait for any */
 
 static double clock_now(void) { return (double)SDL_GetPerformanceCounter(); }
 static double second(void) { return (double)SDL_GetPerformanceFrequency(); }
-static void pace(void) {                              /* the console's clock sets the pace, never the display */
+static bool vsync_now;                                /* what the renderer was asked for: the setting, or because the display is to set the pace (sdl_pace.c) */
+static void look_at_pace(void) {
+    pace_look(!testing_fast);
+    bool want = settings.vsync || pace_wants_vsync();
+    if (want != vsync_now) { SDL_RenderSetVSync(renderer, want); vsync_now = want; }
+}
+static void pace(void) {                              /* the console's clock sets the pace; the display only with "Frame pacing: match the display", where it fits */
+    tlog_write();                                     /* here is time to spare */
     double period = second() / frame_rate, now = clock_now();
+    if (pace_by_display() && !minimised && !testing_fast) { next_picture = now; tlog_waited(0, false); return; }      /* handing over the picture has waited */
     next_picture += period;
-    if (testing_fast || now > next_picture + 4 * period) { next_picture = now; if (!testing_fast) late_pictures++; return; }     /* much too late: do not hurry after it */
-    double ms = (next_picture - now) * 1000 / second();
-    if (ms > 1.5) SDL_Delay((uint32_t)(ms - 1));
-    while (clock_now() < next_picture) {}
+    if (testing_fast || now > next_picture + 4 * period) {       /* much too late: do not hurry after it */
+        next_picture = now;
+        if (!testing_fast) late_pictures++;
+        tlog_waited(0, !testing_fast);
+        return;
+    }
+    wait_until(next_picture);                         /* sdl_wait.c */
+    tlog_waited((clock_now() - next_picture) * 1000 / second(), false);
 }
 static void present(bool of_game) {
     if (minimised) return;
     take_test_shot();
+    bool by_display = pace_by_display() && !testing_fast;
+    if (by_display) {                                 /* two or four of the display's pictures for each of ours: begin in the last of them */
+        double now = clock_now(), due = pace_gate(now);
+        if (due > now) wait_until(due);
+    }
+    /* Without vsync: not as soon as it is drawn, which is sooner in one frame and later in the next, but evenly (sdl_wait.c). The game's clock is not touched */
+    else if (of_game && !vsync_now && !testing_fast && settings.steady_pictures) {
+        double now = clock_now(), due = wait_to_show(next_picture, now);
+        if (due > now) wait_until(due);
+    }
     /* With vsync a 60.0 Hz display is a little slower than the console and one of 50 Hz much: leave out a picture rather than slow down */
-    if (of_game && settings.vsync && !testing_fast && clock_now() > next_picture + 1.5 * second() / frame_rate) { pictures_dropped++; return; }
+    else if (of_game && vsync_now && !testing_fast && clock_now() > next_picture + 1.5 * second() / frame_rate) { pictures_dropped++; tlog_shown(true); return; }
+    double began = clock_now();
     SDL_RenderPresent(renderer);
+    if (imagined_display > 0 && vsync_now && !testing_fast && !getenv("DKC2_DISPLAY_LOOSE")) {      /* LOOSE: a system that was asked to wait and does not */       /* DKC2_DISPLAY_HZ: as a display with vsync does, back at its next picture */
+        double each = second() / imagined_display, due = (floor(clock_now() / each) + 1) * each;
+        while (clock_now() < due) if ((due - clock_now()) * 1000 / second() > 4) SDL_Delay(1);
+    }
+    tlog_shown(false);
+    if (vsync_now && !testing_fast) {
+        double now = clock_now(), due = pace_shown(now, now - began);
+        if (due > now) wait_until(due);               /* the display let it through at once */
+    }
 }
-void window_show(void) { extra_screen_awake(false); now_tick++; present(false); pace(); }
+void window_show(void) { extra_screen_awake(false); now_tick++; look_at_pace(); present(false); pace(); }
 
 /* ================================================ sound ================================================ */
 
@@ -246,6 +342,7 @@ static void sound_open(void) {
     audio_rate = have.freq;
     if (getenv("DKC2_SOUND_CLOCK")) { sound_imagined = true; imagined_rate = audio_rate * (1 + atof(getenv("DKC2_SOUND_CLOCK")) / 1e6); }
     audio_target = target[settings.latency] > have.samples * 3 / 2 ? target[settings.latency] : have.samples * 3 / 2;
+    tlog_sound_device(audio_rate, have.samples, audio_target);
     SDL_PauseAudioDevice(audio, 0);
 }
 static void sound_quiet(void) {                       /* stop without a click; the device goes on with silence */
@@ -258,32 +355,36 @@ static void sound_quiet(void) {                       /* stop without a click; t
 static void sound_queue(int16_t *s, int n) {
     double gain = settings.volume * settings.volume / 10000.0;
     int waiting = sound_waiting();
+    /* When the display sets the pace, a picture that misses its turn waits a whole one longer: half a picture's worth more is kept waiting */
+    int target = audio_target + (pace_by_display() ? audio_rate / 120 : 0);
     static double last_put;                           /* for the log: was it this program or the computer that was late? */
-    static clock_t last_work;
+    static double last_work;
     if (audio_running && waiting > audio_most) audio_most = waiting;
     if (!n) return;
     if (audio_running && !waiting && !testing_fast) {
         audio_gaps++;
         if (audio_target < 3072) audio_target += 256;             /* this computer is often late: keep more in hand */
-        if (test_log) printf("%lu gap in the sound: %.0f ms since the last piece, of which %.0f ms were our work\n", now_tick, (clock_now() - last_put) * 1000 / second(), (clock() - last_work) * 1000.0 / CLOCKS_PER_SEC);
+        if (test_log) printf("%lu gap in the sound: %.0f ms since the last piece, of which %.0f ms were our work\n", now_tick, (clock_now() - last_put) * 1000 / second(), work_ms() - last_work);
+        if (tlog_on) tlog_sound_gap((clock_now() - last_put) * 1000 / second(), work_ms() - last_work, target, target);
     }
     if (!audio_running || !waiting) {                 /* begin, or begin again after a gap: fill up to the target and fade in */
         static const int16_t silence[2 * 4096];
-        int missing = audio_target - waiting;
+        int missing = target - waiting;
         if (missing > 0) sound_put(silence, missing < 4096 ? missing : 4096);
         for (int i = 0; i < 256 && i < n; i++) for (int c = 0; c < 2; c++) s[2 * i + c] = (int16_t)(s[2 * i + c] * i / 256);
-        audio_level = audio_target;
+        audio_level = target;
         audio_running = true;
-    } else if (waiting > audio_target * 4 + 4096) {   /* far too much: the computer slept, or we ran too fast */
+    } else if (waiting > target * 4 + 4096) {   /* far too much: the computer slept, or we ran too fast */
         if (sound_imagined) imagined_put = imagined_taken; else SDL_ClearQueuedAudio(audio);
         audio_running = false;
     } else audio_level += (waiting - audio_level) * 0.02;
     if (gain < 1) for (int i = 0; i < 2 * n; i++) s[i] = (int16_t)(s[i] * gain);
     last_sample[0] = s[2 * n - 2]; last_sample[1] = s[2 * n - 1];
     sound_put(s, n);
-    last_put = clock_now(); last_work = clock();
+    if (tlog_on) tlog_sound_level(waiting, target);
+    last_put = clock_now(); last_work = work_ms();
     /* The sound card's clock is never exactly ours: make up to half a percent more or less, which nobody hears */
-    double error = (audio_target - audio_level) / (audio_target * 0.4);
+    double error = (target - audio_level) / (target * 0.4);
     error = error > 1 ? 1 : error < -1 ? -1 : error;
     static double habit;                              /* what this device turned out to need all the time */
     habit += error * 0.00001;
@@ -305,7 +406,7 @@ static int sound_take(int16_t *out, int most) {
         if (!wave && getenv("DKC2_WAVE")) wave = fopen(getenv("DKC2_WAVE"), "wb");
         if (wave) { fwrite(in + 2 * 3, 4, (size_t)n, wave); fflush(wave); }
     }
-    double step = 32040 / (audio_rate * audio_stretch);
+    double step = 32040 * pace_speed() / (audio_rate * audio_stretch);       /* pace_speed: 1, unless the display sets the game's pace */
     for (; at < n && m < most; at += step, m++) {
         int i = (int)at;
         double t = at - i;
@@ -348,9 +449,20 @@ int window_current_multiple(void) {
     window_multiple_size(h / LINES, &mw, &mh);
     return w == mw ? h / LINES : 0;
 }
+/* Fullscreen is the desktop as it is, without a frame. Only with the setting fullscreen_rate = game, and a display whose rate does not fit the game's but
+ * which has a mode that does, the display is switched to that mode for as long as the program is in fullscreen (SDL puts the old one back). */
+static int go_fullscreen(bool on) {
+    SDL_DisplayMode mode;
+    if (on && settings.fullscreen_rate && !profile_parity && pace_fullscreen_mode(SDL_GetWindowDisplayIndex(window), &mode)) {
+        if (test_log) printf("%lu fullscreen: the display is asked for %d pictures a second\n", now_tick, mode.refresh_rate);
+        if (mode.w && !SDL_SetWindowDisplayMode(window, &mode) && !SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN)) { pace_reset(); return 0; }
+    }
+    pace_reset();
+    return SDL_SetWindowFullscreen(window, on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+}
 void window_toggle_fullscreen(void) {
     settings.fullscreen = !is_fullscreen();
-    if (SDL_SetWindowFullscreen(window, settings.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0)) say("Fullscreen does not work here: %s", SDL_GetError());
+    if (go_fullscreen(settings.fullscreen)) say("Fullscreen does not work here: %s", SDL_GetError());
     settings.fullscreen = is_fullscreen();
     settings_changed = true;
 }
@@ -359,15 +471,18 @@ void window_setting_changed(const int *s) {
     settings_changed = true;
     if (s == &settings.fullscreen) {
         if (settings.fullscreen != is_fullscreen()) window_toggle_fullscreen();
-    } else if (s == &settings.vsync) SDL_RenderSetVSync(renderer, settings.vsync);
+    } else if (s == &settings.vsync || s == &settings.frame_pacing) { pace_reset(); look_at_pace(); }
+    else if (s == &settings.fullscreen_rate) { if (is_fullscreen()) { go_fullscreen(false); go_fullscreen(true); } }
     else if (s == &settings.latency) { if (audio) sound_open(); }
     else if (s == &settings.swap_pads) input_swap_pads();
     else if (s == &settings.rewind) rewind_open(settings.rewind ? REWIND_BYTES : 0);
+    else if (s == &settings.timing_log) tlog_set(settings.timing_log && folder_ok);
     else if (s == &settings.square_pixels || s == &settings.wide_view) {      /* a window of exactly the old shape follows the new one */
-        int *changed = s == &settings.wide_view ? &settings.wide_view : &settings.square_pixels;
-        *changed ^= 1;
+        if (s == &settings.wide_view && settings.wide_view == 2) return;      /* from "Fill the window": the window's shape is the same */
+        int *changed = s == &settings.wide_view ? &settings.wide_view : &settings.square_pixels, now = *changed;
+        *changed = !now;                            /* (the wide view: 4:3 or not) */
         int times = window_current_multiple();
-        *changed ^= 1;
+        *changed = now;
         if (times) window_multiple(times);
     }
 }
@@ -381,6 +496,7 @@ static uint32_t resume_pc;                            /* of the present checkpoi
 static bool hurry;                                    /* on the way to the state the last game was closed with: nothing to see or hear yet */
 static _Noreturn void leave(int code) {
     if (playing) { rewind_let_go(); battery_save(true); }
+    tlog_set(false);
     if (hurry) settings.stopped = settings_changed = true;       /* "Go on" was chosen, but it has not got there yet: ask again */
     else if (playing && at_checkpoint) settings_changed |= extra_stopped(resume_pc);
     settings_write();
@@ -475,16 +591,19 @@ static void apply_play_settings(void) {
 }
 void frontend_vblank(void) {                          /* line 225: a picture is complete */
     static unsigned long frames, closing, fast_frames;
+    tlog_vblank();
+    look_at_pace();
     const VideoPicture *p = video_on ? early_picture() : NULL;       /* NULL: not drawn, see below. With "less button delay" the coming one (early.h), else video_picture() */
     if (p && early_is_next()) half_picture = false;
     if (!half_picture && !minimised && p) {
-        console_w = shown_w = p->w; shown_left = 0;
+        console_w = shown_w = p->w; shown_left = shown_top = 0; shown_h = LINES;
         if (wide_extra) {
             const WidePicture *q = early_wide_picture();
             memcpy(shown, q->px, sizeof shown);
-            shown_w = q->w; shown_left = q->left * (console_w / 256);
+            shown_w = q->w; shown_h = q->h; shown_left = q->left * (console_w / 256); shown_top = q->top;
         } else for (int y = 0; y < LINES; y++) memcpy(shown + y * WIDE_ROW, p->px[y], (size_t)p->w * 4);
     }
+    tlog_part(T_COPY);
     if (test_trace && !half_picture && p) {
         uint32_t c = 0;
         for (int y = 0; y < LINES; y++) c = c * 31 + crc32_of(p->px[y], (size_t)p->w * 4);
@@ -493,7 +612,7 @@ void frontend_vblank(void) {                          /* line 225: a picture is 
     }
     half_picture = false;
     video_on = !minimised;
-    if (rewind_running()) { static int16_t unheard[2 * 1024]; apu_take_samples(unheard, 1024); return; }       /* on the way to an older frame */
+    if (rewind_running()) { static int16_t unheard[2 * 1024]; apu_take_samples(unheard, 1024); tlog_forget(); return; }       /* on the way to an older frame */
     now_tick++;
     if (quitting && ++closing > 900) leave(0);        /* the game does not get to the end of a frame. Loading a level takes up to 250 */
     extra_screen_awake(true);
@@ -503,19 +622,23 @@ void frontend_vblank(void) {                          /* line 225: a picture is 
     fast = faster;
     apply_play_settings();
     sound_frame(!frozen && !hurry && !quitting);
+    tlog_part(T_SOUND);
     if (++frames % 10 == 0) battery_save(false);
+    tlog_part(T_SAVE);
+    if (hurry || quitting || fast) tlog_forget();     /* these pictures have no time of their own */
     if (hurry || quitting) { window_events(); return; }
     if (fast) {                                       /* the same frames as always, but only some are drawn, shown and waited for */
         bool show = ++fast_frames % (unsigned)fast == 0;
         video_on = !minimised && (fast_frames + 1) % (unsigned)fast == 0;
         if (!show) { window_events(); return; }
     }
-    if (!minimised) { draw_picture(fast ? "\u25B6\u25B6" : NULL); present(true); }
+    if (!minimised) { draw_picture(fast ? "\u25B6\u25B6" : NULL); tlog_part(T_DRAW); present(true); }
     pace();
     window_events();                                  /* as late as possible, the game reads the pads right after this */
+    tlog_picture(now_tick, snes.frame, vsync_now);
     if (minimised || !fast) video_on = !minimised;
     early_on = settings.less_delay && !profile_parity && !fast;
-    wide_set(wide_wanted());
+    set_view();
 }
 
 void frontend_joypad(void) {
@@ -546,6 +669,7 @@ void hook_logic_done(uint32_t pc) {
     (void)pc;
     if (early_running) { wide_logic_done(); return; }           /* the wide view needs the memory of the coming frame, too: early.c takes its notes back */
     logic_fresh = 1;
+    tlog_logic();
     native_force();
     wide_logic_done();
     static unsigned long frames;
@@ -580,6 +704,7 @@ static void go_elsewhere(void) {                      /* before anything that ju
     video_on = !minimised;
     logic_waits = half_picture = true;
     next_picture = clock_now();
+    tlog_forget();
 }
 static void do_asked(void) {
     int what = asked;
@@ -643,10 +768,11 @@ static void checkpoint(uint32_t pc) {
     if (rewind_running()) {
         if (!rewind_arrived(pc)) { if (quitting) leave(0); at_checkpoint = false; return; }
         in_past = stopped = true;
-    } else rewind_push(pc);
+    } else { tlog_part(T_AFTER); rewind_push(pc); tlog_part(T_REWIND); }
     if (quitting && extra_where() != WHERE_BETWEEN) leave(0);       /* while something loads, a little further: there is a game to go on with */
     extra_checkpoint(pc);
     play_rumble();
+    tlog_part(T_SAVE);
     if (test_trace) { trace_line(); trace_dump_state(); }
     for (;;) {
         bool back = settings.rewind && input_held(ACT_REWIND), wait = unfocused && settings.pause_unfocused;
@@ -667,7 +793,7 @@ static void checkpoint(uint32_t pc) {
         window_show();
         if (frozen && !back) input_idle();
         window_events();
-        if (wait) { SDL_Delay(testing_fast ? 0 : 30); continue; }
+        if (wait) { SDL_Delay(testing_fast ? 0 : 30); next_picture = clock_now(); pace_idle(); continue; }      /* without this, "late" counted the pause in the background */
         if (!input_held(ACT_REWIND)) continue;
         double due = next_picture;
         go_elsewhere();
@@ -680,7 +806,7 @@ static void checkpoint(uint32_t pc) {
         reached_end = true;
     }
     if (thaw) thaw--;
-    if (stopped) next_picture = clock_now();
+    if (stopped) { next_picture = clock_now(); tlog_forget(); }
     at_checkpoint = false;
 }
 
@@ -714,7 +840,8 @@ static void release_later(SDL_Scancode key, int button) {
  * move=X:Y (somebody moves the window) maximize unmaximize   where (what extra_where says, the screen saver)
  * realtime (ends DKC2_FAST)
  * hush (a message goes away now; otherwise after some seconds of real time)
- * battery=N (as if the game saved: fills the battery memory)   random=SEED (0 = the player's own buttons again) */
+ * battery=N (as if the game saved: fills the battery memory)   random=SEED (0 = the player's own buttons again)
+ * stall=MS (the program is kept from its work for so long, for the timing log) */
 static int SDLCALL test_rumble(void *unused, Uint16 low, Uint16 high) { (void)unused; (void)high; printf("%lu shakes: %d\n", now_tick, low); return 0; }
 static void script_action(char *a) {
     static const char *const names[] = { "key", "button" };
@@ -736,6 +863,7 @@ static void script_action(char *a) {
     else if (!strncmp(a, "battery=", 8)) for (int i = 0; i < (int)sizeof snes.sram; i++) snes.sram[i] = (uint8_t)(atoi(value) + i * 7);
     else if (!strncmp(a, "level=", 6)) test_level = atoi(value);
     else if (!strncmp(a, "random=", 7)) random_seed = (uint32_t)atoi(value);
+    else if (!strncmp(a, "stall=", 6)) SDL_Delay((Uint32)atoi(value));
     else if (!strncmp(a, "save=", 5)) test_save = atoi(value);
     else if (!strncmp(a, "load=", 5)) window_ask(ASKED_LOAD, atoi(value));
     else if (!strcmp(a, "reset")) window_ask(ASKED_RESET, 0);
@@ -875,6 +1003,7 @@ static void remove_old_copy(void) {
     free(data);
     if (size != ROM_SIZE || strcmp(sum, ROM_SHA1)) return;
     file_remove(path);
+    if (strcmp(user_folder, player_folder)) folder_remove(user_folder);       /* the files are beside the program: the usual folder goes with its last file */
     if (test_log) printf("%lu assets: the old copy of the ROM is %s\n", now_tick, file_exists(path) ? "still there" : "removed");
 }
 static void get_the_game(const char *given) {
@@ -920,6 +1049,13 @@ have_it:
     if (unpack_assets()) remove_old_copy();
 }
 
+static const char *log_place(void) {                  /* for the timing log */
+    static char text[40];
+    int w = extra_where();
+    if (w == WHERE_LEVEL) snprintf(text, sizeof text, "level %d", snes.wram[0xD3] | snes.wram[0xD4] << 8);
+    else snprintf(text, sizeof text, "%s", w == WHERE_MAP ? "map" : w == WHERE_BETWEEN ? "loading" : "no level");
+    return text;
+}
 static void show_failure(const char *text) {
     if (test_log || getenv("DKC2_NO_DIALOG")) { printf("%lu failure: %s\n", now_tick, text); fflush(stdout); }
     else SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, NAME, text, window);
@@ -955,7 +1091,9 @@ static bool open_window(void) {
     renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_TARGETTEXTURE);
     if (!renderer) renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE | SDL_RENDERER_TARGETTEXTURE);
     if (!renderer) return false;
-    if (settings.vsync) SDL_RenderSetVSync(renderer, 1);
+    vsync_now = settings.vsync;
+    if (vsync_now) SDL_RenderSetVSync(renderer, 1);
+    if (settings.fullscreen && settings.fullscreen_rate) go_fullscreen(true);
     set_icon();
     return true;
 }
@@ -968,6 +1106,7 @@ int main(int argc, char **argv) {
     test_log = getenv("DKC2_LOG"); testing_fast = getenv("DKC2_FAST"); test_trace = getenv("DKC2_TRACE");
     if (getenv("DKC2_RANDOM")) random_seed = (uint32_t)atoi(getenv("DKC2_RANDOM"));
     if (getenv("DKC2_LEVEL")) test_level = atoi(getenv("DKC2_LEVEL"));
+    if (getenv("DKC2_DISPLAY_HZ")) imagined_display = atof(getenv("DKC2_DISPLAY_HZ"));
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--folder") && i + 1 < argc) folder = argv[++i];
         else if (!strcmp(argv[i], "--fullscreen")) fullscreen = true;
@@ -1001,10 +1140,13 @@ int main(int argc, char **argv) {
     settings_write();
 
     sound_open();
+    wait_warm_up();
+    tlog_place = log_place;
+    tlog_set(settings.timing_log && folder_ok);
     if (settings.rewind) rewind_open(REWIND_BYTES);
     checkpoint_hook = checkpoint;
     video_on = 1;
-    wide_set(wide_wanted());
+    set_view();
     snes_init(rom, sizeof rom);
     timing_set_mode(sw[SW_CYCLE_TIMING]);
     uint32_t reset_pc = rom[0xFFFC] | rom[0xFFFD] << 8;

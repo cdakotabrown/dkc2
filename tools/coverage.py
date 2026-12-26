@@ -67,6 +67,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--from", dest="folders", default="build/check_all,build/check_all_long"); ap.add_argument("--out", default="docs/coverage.md")
     ap.add_argument("--small", type=int, default=8, help="pieces without C of fewer instructions are only counted")
+    ap.add_argument("--missing", action="append", default=[], help="a line for the head of the document: a run that is owed and not in the folders given (may be repeated)")
     a = ap.parse_args()
     lists, history = [], []
     for l in read_lists(a.folders.split(",")):                      # after a new build old results are history: only runs of the program as it is now count
@@ -76,8 +77,13 @@ def main():
         elif os.path.getmtime(program) > began: history.append("%s list of %s (%s): the program %s was built again after it began" % (l["list"], l["ended"], l["folder"], l["pcb"]))
         else: lists.append(l)
     lists.sort(key=lambda l: l["began"])                             # the newest run says which program counts, whatever the order of the folders
+    # Lists of another program than the newest list's: their checks are shown in the table of the checks, with their program, but nothing of them is counted for
+    # the routines, instructions and lines below (another program may hold other C). Before 2026-12-25 they were dropped altogether.
+    others = []
     for l in list(lists):
-        if l["pcb"] != lists[-1]["pcb"]: lists.remove(l); history.append("%s list of %s (%s): of another program (%s) than the last list (%s)" % (l["list"], l["ended"], l["folder"], l["pcb"], lists[-1]["pcb"]))
+        if l["pcb"] != lists[-1]["pcb"]:
+            lists.remove(l); others.append(l)
+            history.append("%s list of %s (%s): of another program (%s) than the last list (%s): shown in \"The checks\" only, not counted below" % (l["list"], l["ended"], l["folder"], l["pcb"], lists[-1]["pcb"]))
     if not lists: sys.exit("coverage.py: no results.json of the programs as they are now in %s: run tools/check_all.py first%s" % (a.folders, "".join("\n  not read: " + h for h in history)))
     import check_all
     from ccheck import Extent
@@ -189,7 +195,7 @@ def main():
     p("")
     p("| list | run | program | checks | failed | last line |")
     p("|---|---|---|---|---|---|")
-    for l in lists:
+    for l in others + lists:
         only = " (only: %s)" % " ".join(l["words"]) if l.get("words") else ""
         p("| %s%s | %s to %s, %d at a time, patience %d | %s | %d | %d | %s |" % (l["list"], only, l["began"], l["ended"], l["jobs"], l["patience"], l["pcb"], len(l["checks"]),
           sum(not c["passed"] and c.get("judged", True) for c in l["checks"]), l["last"].replace("|", "/")[:300]))
@@ -197,17 +203,21 @@ def main():
     for l in lists:
         for n in l.get("notes", []): p("- %s list: %s" % (l["list"], n))
     p("")
-    for h in history: p("- **not read, history:** %s" % h)
+    for h in history: p("- **%s:** %s" % ("another program" if "shown in" in h else "not read, history", h))
     if history: p("")
+    if a.missing:
+        p("**Missing from this document** (given to the tool with --missing; these runs are owed):"); p("")
+        for m in a.missing: p("- " + m)
+        p("")
     p("A list that was run only in part says so above (\"only\"); a check that is not in the tables below was not run, and nothing is known about it from here.")
     p("")
     p("## The checks")
     p("")
     p("| list | check | result | compared | seconds | ended |")
     p("|---|---|---|---|---|---|")
-    for l in lists:
+    for l in others + lists:
         for c in l["checks"]:
-            p("| %s | %s | %s | %s | %d | %s |" % (l["list"], c["name"], "PASS" if c["passed"] else "**FAIL**" if c.get("judged", True) else "**NOT JUDGED**", c["said"].replace("|", "/")[:400], c["seconds"], c["ended"]))
+            p("| %s | %s | %s | %s | %d | %s |" % (l["list"] if l in lists else "%s (%s)" % (l["list"], l["pcb"]), c["name"], "PASS" if c["passed"] else "**FAIL**" if c.get("judged", True) else "**NOT JUDGED**", c["said"].replace("|", "/")[:400], c["seconds"], c["ended"]))
     p("")
     p("What each kind compares, and what it cannot see: `kit/verification.md`; `tools/check_all.py --help`; the tools' own `--help`. In short:")
     p("")

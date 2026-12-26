@@ -17,17 +17,17 @@ static bool test_log(void) { static int on = -1; if (on < 0) on = getenv("DKC2_L
 void extra_screenshot(void) {
     static int n = 1;
     char name[64];
-    int w, pitch;
+    int w, pitch, lines = window_whole_lines();
     const uint32_t *p = window_whole_picture(&w, &pitch);
-    uint32_t *own = malloc((size_t)w * LINES * 4);
+    uint32_t *own = malloc((size_t)w * (size_t)lines * 4);
     if (!own) return;
-    for (int i = 0; i < w * LINES; i++) own[i] = p[i / w * pitch + i % w];
+    for (int i = 0; i < w * lines; i++) own[i] = p[i / w * pitch + i % w];
     folder_create(player_path("screenshots"));
     for (; n < 100000; n++) {
         snprintf(name, sizeof name, "screenshots/dkc2-%04d.png", n);
         if (!file_exists(player_path(name))) break;
     }
-    if (picture_write(player_path(name), own, w, LINES)) say("Saved %s", name);
+    if (picture_write(player_path(name), own, w, lines)) say("Saved %s", name);
     else say("The screenshot cannot be saved in %s", player_folder);
     free(own);
 }

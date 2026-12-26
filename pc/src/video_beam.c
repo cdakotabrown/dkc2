@@ -109,7 +109,7 @@ static void next_sprite_tile(const uint8_t *found)
     B.tile_pal = attr >> 1 & 7;
     B.tile_prio = attr >> 4 & 3;
     B.have_tile = 1;
-    tile_is_counter = wide_extra && wide_is_fixed(found[B.left - 1]);
+    tile_is_counter = wide_extra ? wide_is_fixed(found[B.left - 1]) : 0;
     if (B.column == 0 || (o.x == -256 ? 0 : o.x) + k * 8 + 8 >= 256) { B.left--; B.column = -1; }
 }
 
@@ -440,27 +440,30 @@ static void put_together(int from, int to, int mode, int hires)       /* the pix
     if (need_sub) for (int x = from; x <= to; x++) if (!B.sub_prio[x]) B.sub[x] = back;
 }
 
+static int any_counter(const uint8_t *c) { for (int x = 0; x < 256; x++) if (c[x]) return 1; return 0; }
 /* The line is over, but perhaps for its last pixel; for the wide view: what lies beside it, and what lies behind the counters */
 static void beside_and_behind(int to, int mode, int hires)
 {
     /* (nothing to do if the console itself shows none of it: sprites off, or something stands in front of all of this line of it) */
-    if (counters[B.now] && ((R(0x2C) | R(0x2D)) & 0x10) && memchr(counter[B.now], 1, 256) && !hires && mode < 7 && !(R(0x00) & 0x80)) {
-        static uint8_t there[256];
-        static uint32_t behind[256];
+    int taken = counters[B.now] && any_counter(counter[B.now]);
+    if ((taken || wide_fixed_lands(B.line)) && ((R(0x2C) | R(0x2D)) & 0x10) && !hires && mode < 7 && !(R(0x00) & 0x80)) {
+        static uint8_t there[256], here[256];
+        static uint32_t with[256];
         there[255] = 0;
         for (int x = 0; x <= to; x++) {
             int prio = OBJ_PRIO[mode][B.obj_prio[B.now][x]];     /* seen by itself, or mixed into the picture from the sub screen */
-            there[x] = counter[B.now][x] && ((B.flags[x] & PRIO) == prio || (R(0x30) & 2 && B.sub_prio[x] == prio));
+            there[x] = (B.flags[x] & PRIO) == prio || (R(0x30) & 2 && B.sub_prio[x] == prio) ? counter[B.now][x] : 0;        /* which one: 1 + its number in OAM */
         }
-        memcpy(B.obj_color[B.now], bare_color[B.now], 256);
-        memcpy(B.obj_prio[B.now], bare_prio[B.now], 256);
+        if (taken) { memcpy(B.obj_color[B.now], bare_color[B.now], 256); memcpy(B.obj_prio[B.now], bare_prio[B.now], 256); }
+        memset(here, 0, sizeof here);
+        wide_fixed_pixels(B.line, B.obj_color[B.now], B.obj_prio[B.now], here);
         memset(B.flags, 0, sizeof B.flags);
         memset(B.sub_prio, 0, sizeof B.sub_prio);
         put_together(0, to, mode, 0);
         color_maths(0, to, 0);
         const uint8_t *lv = pixel_level[R(0x00) & 15];
-        for (int x = 0; x <= to; x++) behind[x] = rgb32(B.main[x], lv);
-        wide_under_fixed(B.line, there, behind);
+        for (int x = 0; x <= to; x++) with[x] = rgb32(B.main[x], lv);
+        wide_under_fixed(B.line, there, here, with);
     }
     wide_line(B.line);
 }

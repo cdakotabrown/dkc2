@@ -372,6 +372,9 @@ NATIVE(0xB4B591, draw_sprite_list, RTS, X | Y | C | Z | N | V)          /* all b
     /* a list in the bank, with at least one sprite (0 would be 65536, read round the bank), and room for all of them in the buffer of sprites */
     ASSUME((cpu.x < 0x1B00 || (cpu.x >= 0x8000 && cpu.x < 0xF000)) && !cpu.xf && mem8(0xB40000 + cpu.x) != 0);    /* the bank's ROM, or the RAM seen in it */
     ASSUME(W8(0x00CA) == 0x7E && SpriteAt <= 0x03FC && SpriteAt >= OAM_BUFFER + 4 * (mem8(0xB40000 + cpu.x) - 1));
+    /* not a list in memory that reaches the stack page: the original would read what it has pushed itself there (php, phy, phb, and $B4B62D's `pha`), and the
+     * C pushes nothing. Seen with invented lists at $0028 and $0035 of more than 107 sprites: their y came from $01F0 (W0652 differed). No such list exists. */
+    ASSUME(cpu.x >= 0x0200 || cpu.x + 12 + 4 * (mem8(0xB40000 + cpu.x) - 1) < 0x0100);
     cpu.x = draw_sprite_list(cpu.x);
 }
 

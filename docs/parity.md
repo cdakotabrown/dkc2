@@ -113,13 +113,14 @@ hangs with the next sound effect (it waits for the sound CPU at $B58202), at vid
 
 How it got there (before, the echo buffer was equal in 11 to 30 of 120 samples):
 - The sound chip does one of its 32 steps per cycle of the sound CPU and reads each register at the step the chip reads it (pc/3rd/lakesnes/README.md). Counter period 30720. A negative nibble of a sample with shift 13-15 gives -2048 (measured
-  with sample headers put in by hand; no compared play uses it).
+  with sample headers put in by hand; an earlier version of this line said no compared play uses it: wrong. Counted on 2026-12-25 with an instrumented chip over all 556 replays: 22 such decodes on sounding voices in 12 replays, e.g. the boss scenario, where the other chip of the merge differed from Mesen2 in OUTX of voice 5).
 - Mesen2 lets the sound CPU catch up at the start of line 225 and again when its CPU has finished the instruction (with an interrupt entry behind it) or the `wai` cycle in which the line began; the program does the same (timing.c, `apu_sync_due`).
   The game cannot tell; it decides how far the sound CPU is when its memory is looked at. This was the byte $01FE in attract.
 - FLG: the chip starts with $E0; the register reads $00 until written, as in Mesen2. A console probably reads $E0.
 
 Registers of the sound chip: compared without ENVX and OUTX of the voices, which change with every sample. RAM: without $F0-$FF, the ports and timers.
-Not covered: noise and pitch modulation (not used in the plays looked at), an IRQ at line 225, the other levels, what is heard. `STATE_TEST` does not compare sound memory; compare the `APU_LOG=1` lines of both passes.
+Noise is used by the game in levels 134, 146, 154, 189 and 195 (73305 samples in 9 of 556 replays; identical with Mesen2 in levels 146, 154, 189 with all 128 registers at every frame). Since 2026-12-25 the comparison looks right behind the catch-up at the start of line 225, at all 128 registers (ENVX and OUTX, too), every frame, and a difference or a missing sample is a FAIL (the merge with the sister projects: build/handoff/chip.md).
+Not covered: pitch modulation and the GAIN modes other than direct (never used in 556 replays; identical in constructed cases), an IRQ at line 225, the other levels, what is heard. `STATE_TEST` does not compare sound memory; compare the `APU_LOG=1` lines of both passes.
 Saved states of version 2 (before this change) are read and turned into version 3 (savestate.c); game memory after the load was the old program's in 7 of 7 tests, the echo needs a moment to settle.
 
 ## What was wrong and is mended

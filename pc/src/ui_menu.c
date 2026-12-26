@@ -8,6 +8,7 @@
 #include <time.h>
 #include "ui_api.h"
 #include "settings.h"
+#include "ui_log.h"
 
 enum { INK = 0xFFF4F1E8, SOFT = 0xFFA8B6C4, FAINT = 0xFF8799AA, ACCENT = 0xFFFFB454, PANEL = 0xF2131F2C, ROW = 0xFF29435A, WELL = 0xFF0C151F, WARN = 0xFFFFD166 };
 #define U(n) ((n) * ui_unit)
@@ -232,6 +233,9 @@ static void page_video(void) {
     setting(&settings.wide_view);
     setting(&settings.all_sprites);
     setting(&settings.vsync);
+    setting(&settings.frame_pacing);
+    setting(&settings.fullscreen_rate);
+    note(pace_status(), SOFT);
 }
 static void page_sound(void) {
     setting(&settings.volume);
@@ -245,6 +249,7 @@ static void page_game(void) {
     setting(&settings.fast_speed);
     setting(&settings.rumble);
     setting(&settings.pause_unfocused);
+    setting(&settings.timing_log);
     setting(&settings.less_delay);
 }
 

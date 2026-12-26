@@ -112,7 +112,8 @@ bool window_save(int slot);
 void window_ask(int what, int slot);                  /* load or reset, when the menu is closed */
 void window_quit(void);
 const uint32_t *window_picture(int *w, int *pitch);   /* the last whole picture, 224 lines; the console's part of it */
-const uint32_t *window_whole_picture(int *w, int *pitch);     /* with the wide view's sides */
+const uint32_t *window_whole_picture(int *w, int *pitch);     /* with the wide view's sides, and what it shows above and below */
+int window_whole_lines(void);                         /* how many lines that one has: 224, or more */
 void window_test_note(const char *page, const char *item);
 
 /* ---- ui_extra.c: what a player on a PC expects around the game ---- */

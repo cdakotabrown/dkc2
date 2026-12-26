@@ -9,8 +9,38 @@ Build: `make window PCB=build/frontend AREA=frontend`, linked by pc/window.mk ag
 For developers: `--enhanced` (the other timing model, pc/src/profile.h), and with it `NATIVE=1` (readable C in place of translated code, native.h). Without them it runs the translated code with the original's timing.
 
 ## The player's files
-In the folder given with `--folder`; else beside the program, if one can write there; else, or if there are files from before, in the system's usual folder (SDL_GetPrefPath; on Linux
-`~/.local/share/dkc2/`). More on the choice: docs/assets.md.
+1. In the folder given with `--folder` (or `DKC2_FOLDER`).
+2. Else beside the program, whenever one can write there. Both packages are archives that the player unpacks into a folder of their own (Windows: the ZIP; Linux: `tar xf`, then `dkc2/dkc2`),
+   so this is the case for both.
+3. Only if the program's folder cannot be written (a copy installed read-only): the system's usual folder (SDL_GetPrefPath; on Linux `~/.local/share/dkc2/`, on Windows `%APPDATA%\dkc2\`).
+
+**Files from before move to the program** (`move_to_program` in ui_files.c). Versions until 2026-12-25 went on using the usual folder once it held files. Now, in case 2, if the usual folder
+holds files of the program (dkc2.ini, dkc2.srm, dkc2.srm.bak, dkc2.sfc, states, assets) and the program's folder holds none of its own (dkc2.ini, assets/contents.txt, states, dkc2.srm.bak),
+everything in the usual folder moves over at the start, once: settings, battery memory, states, the assets folder, screenshots, the log, and whatever else lies there.
+- Everything is copied to `dkc2-moving/files` beside the program, each file flushed to the disk and read again and compared with the one it was copied from. Then the file `dkc2-moving/complete`
+  with the names is written (under another name first, then renamed). Then each thing gets its name beside the program by a rename; then the old ones are removed, the usual folder itself if it
+  is empty, and `dkc2-moving` last. The player reads "Your files from earlier versions are beside the program now".
+- A start that finds `dkc2-moving` without `complete` throws that copy away and begins again; one that finds it with `complete` goes on where the last stopped. So after a kill at any moment
+  the old set is whole (until the last rename) or the new one is (from then on), and the next start finishes the move.
+- If the copy fails (no room, a file that cannot be read), the copy is removed, the player reads "Your files from earlier versions could not be moved to the program. They are still in ...",
+  and this once the game runs from the usual folder. The next start tries again.
+- Nothing beside the program is ever replaced. **If both places hold files of the program, those beside the program count and the usual folder is left alone**, for good: the program says nothing
+  about it. If only a single name is taken beside the program (a `dkc2.srm` of an emulator, a `gamecontrollerdb.txt`), that one thing stays behind in the usual folder and the rest moves.
+  The player is told once, at that start: "... are beside the program now, but not dkc2.srm, the game's own saves: a file of that name was here already. The old one is still in ...".
+  The line stands at the bottom of the picture for some seconds, as all the program's lines do (and in the log); a later line of the same start can take its place.
+- Links and other things that are neither files nor folders are not followed: with one of them in the usual folder nothing moves, as when the copy fails.
+- An old `dkc2.sfc` in the usual folder (the copy of the ROM that versions before the asset files kept there, docs/assets.md) moves along like the rest and then stays beside the
+  program: there it is the player's file, and the program removes no ROM beside itself.
+
+Checked on 2026-12-25 (`tools/check_window.py files_fresh files_moved files_both files_closed files_move_killed`, the program built from these sources with the published rest): a first
+start leaves all 713 files beside the program and nothing in the usual folder; 716 files and 17 folders of an earlier version (assets, settings, battery memory, a state, files of the player's
+own, an empty file, an empty folder) are beside the program afterwards, byte for byte, and the game goes on from the battery memory and the state with the memory it has in the old place;
+files in both places: the usual folder is untouched; a closed program folder: the usual folder is used; a link: nothing moves; killed at 25 of the 752 steps (22 times the old set was whole,
+3 times the new one) and no room at 6 steps: the next start ends with all beside the program. dkc2.exe under Wine: the first three. Three faults put into copies were noticed (state files
+not copied; a byte of each copy changed and the comparison left out; the old ones removed while the names are given). Not tried: real Windows, a usual folder on another disk than the
+program (the copy is made for that case; the tests have both on one), a virus scanner holding a file.
+
+For the tests: `DKC2_MOVE_STOP=n` ends the program at the n-th step of the move, `DKC2_MOVE_FULL=n` has no room from the n-th step on; with `DKC2_LOG` the program prints the number of steps.
 
 | file | what |
 |---|---|
@@ -30,9 +60,67 @@ on the window). Wanted: USA 1.1, SHA-1 69d0f91bfd05837b44023e33a6699aa28fca19cb;
 a copier's 512 bytes in front are taken off. Anything else is refused with a sentence that says what it seems to be.
 
 ## Time and sound
-- The pace is the console's, 60.0988 pictures a second by the computer's clock. With vsync a display that is too slow loses pictures; the game does not slow down.
+- The pace is the console's, 60.0988 pictures a second by the computer's clock, unless "Frame pacing" lets the display set it (below). With vsync and the console's clock a display
+  that is too slow loses pictures; the game does not slow down.
+- Waiting for a picture's time (sdl_wait.c): asleep until a little before it, awake for the rest. "A little" is 1.5 times the worst a sleep has overslept lately, 0.5 to 4 ms. On Windows the
+  high-resolution timer is used if there is one (Windows 10 1803 and later); SDL 2.32's own SDL_Delay is Sleep in whole milliseconds.
+- Without vsync a picture is handed over a fixed while after its frame began (`wait_to_show`: a little more than the work has taken lately, at most 8.3 ms), not as soon as it is drawn, so the
+  pictures follow each other evenly. `steady_pictures = off` in dkc2.ini (no menu entry) hands them over at once, as before 2026-12-25.
+- At the start a thread reads the whole program into memory once (`wait_warm_up`), so that no frame waits for the disk when code runs for the first time.
 - Sound: 32040 Hz from the sound chip, resampled with a cubic curve. The amount waiting in the device is held steady by making up to 0.9 % more or less, because no sound card's clock is exactly ours.
 - In the background the game stops (can be switched off).
+
+## Frame pacing
+Setting `frame_pacing` (menu: Video), `display` (the default, decided by the user: docs/DECISIONS.md) or `original`. Code: pc/src/sdl_pace.c. Never with `--parity`.
+
+- `original`: 60.0988 pictures a second by the computer's clock, always. A display of 60.00 Hz then cannot show one picture in about 600 (every 10 seconds), one of 59.94 Hz one in 380.
+- `display`: one frame of the game for each picture of the display, or for each 2, 3 or 4 of a display of about 120, 180 or 240 Hz. No picture is left out or shown twice. The game runs at the
+  display's pace: 0.16 % slower than the console at 60.00 Hz, 0.26 % at 59.94 Hz. The sound is made at that pace (`pace_speed()` in the resampler, changing over about a second), and half a picture's
+  worth more of it is kept waiting, because a picture that misses its turn waits a whole one of the display's.
+- It applies only where it fits: the display's measured rate divided by 1 to 4 is within 1 % of 60.0988. Every mode called 60, 120 or 240 Hz is well inside, nothing else in use is near (72 Hz: 20 %;
+  a third of 165 Hz: 8 %); 1 % is 0.6 seconds a minute and a sixth of a semitone. Otherwise (75, 144, 165 Hz; a rate nobody tells; a vsync that does not wait) the program goes on with the
+  console's clock by itself, and the menu's line under the setting and the timing log say why.
+- The rate is measured, not believed: SDL tells whole numbers (59.94 Hz is "59" or "60"). With vsync on and the clock still setting the pace, 120 hand-overs are timed (2 seconds); how long one of the
+  display's pictures is follows from their sum. A hand-over that takes next to no time means that nobody waits for the display. While the display sets the pace, every hand-over is watched: one that
+  comes through at once is made to last its time by the clock, and if more than 5 % do so, or more than 25 % miss their turn, the clock takes over again and the display is measured anew later
+  (four tries). The window on another display, or another mode: measured anew.
+- With `display` in use, vsync is on whatever the setting "Avoid tearing" says; when it does not fit, that setting counts.
+- The game's logic and memory are the same frame by frame; only when a frame happens differs. Fast forward shows one frame in so many, each for a display's turn; rewinding, freezing, single frames,
+  the menu, less button delay and the wide view do not know about it.
+
+**Displays of 144 or 165 Hz** (no whole multiple). In a window nothing can make 60.1 pictures a second even on them: each is shown for 2 or 3 of the display's (165 Hz: 2-3-3). What the program does:
+the console's clock, pictures handed over evenly. Two ways out, both for the player to try, none seen by us:
+- *Variable refresh (G-Sync, FreeSync).* SDL 2 has no call that tells whether a display follows the program, and none to ask for it. What the program does is what such a display needs: with vsync off
+  it hands over a picture every 16.64 ms, evenly. Whether the display then follows is decided by the driver's settings (for windows without a frame, as our fullscreen is, it must be allowed there).
+- *`fullscreen_rate = game`* (menu: Video, "Display rate in fullscreen", off at first): in fullscreen the display is switched to its highest mode of the desktop's size that is about 1 to 4 times the
+  game's rate and not above the desktop's (165 Hz: 120, else 60), and back when fullscreen ends (SDL does that). Then `display` pacing applies. Off at first because the screen goes dark while it
+  switches, windows on a second screen may move, and it could not be tried here.
+
+## Timing log
+Setting `timing_log` (menu: Game), off at first. Code: pc/src/sdl_log.c, ui_log.h. It writes `dkc2-log.txt` into the player's folder, beside dkc2.ini; the log of the start before is kept as
+`dkc2-log-before.txt`. No name of a person, a device or a folder is in it.
+
+- At the start: when the program was built, SDL's version, processors, memory, how exact a sleep is, and what the program was told: displays with size and rate, window, renderer, vsync, sound
+  device's rate and block, the settings that matter, and the sentence about the pacing in use. Written again whenever any of it changes.
+- One line for each picture that was left out, whose wait ended more than 1 ms late, that followed the one before after more than 24.1 ms, or that cost more than 10 ms of work: time, picture, frame,
+  where the game was, and how long each part took: `game` (uploads, logic, sound chip, the lines sent meanwhile), `after` (from the end of the logic to the end of the picture; with less button
+  delay the copy and its picture), `rewind`, `save` (saving by itself, battery memory), `copy` (taking the picture), `sound`, `draw`, `show` (SDL_RenderPresent; with vsync the wait for the
+  display), `sleep`, `spin`, `keys` (events), `log`. A line for each gap in the sound. At most 40 lines in 300 pictures; the rest is counted.
+- Every 300 pictures a summary: shown, left out, late, pictures in which the game's own logic did not end (it lags or loads, as on the console), mean and longest time of each part, how many
+  pictures cost more than an eighth, a quarter, half of a picture's time (a computer 8, 4, 2 times as slow would be late with them), the shortest and longest time from one picture to the next.
+  Without vsync also, worked out and not seen: how a display of the told rate that takes the newest picture each time would have shown them.
+- Cost: about a dozen readings of the clock for each picture; the file is written right before the program waits, and that time is the part `log`. Off: one test of a variable at each place.
+- It cannot see what the system does with a picture after SDL_RenderPresent.
+- The older `late` of DKC2_LOG's last line counted the pause in the background (one for every 140 ms the window was not in front); since 2026-12-25 it counts only pictures that came more than four
+  pictures late. Its "ms were our work" was the wall clock on Windows (`clock()`); it is processor time now (`work_ms`).
+
+Checked by `tools/check_window.py timing_log` (none while off; names the picture a test kept waiting for 70 ms and the late ones behind it; no folder's name; the log before is kept; the menu
+begins one; a play with it is the same play: 1230 frames of logic, 1688 pictures, 1700 pieces of sound) and `frame_pacing` (pretended displays of 59.94, 60, 75, 120, 144, 165, 240 Hz, a vsync
+that does not wait, `--parity`; the same game with the display's pace and the console's: 1280 frames of logic, 1738 pictures, 1750 pieces of sound; fast forward, freezing, single frames,
+rewinding, the background and the menu with it; the mode asked for in fullscreen for five pretended lists of modes). A pretended display (`DKC2_DISPLAY_HZ`) keeps the program waiting as vsync
+does; it is no display. Faults put in on purpose were found: no line for late pictures, a folder's path in the log, a limit of 30 % instead of 1 %, the background's pause taken for the display's doing.
+**Seen by nobody:** any of this on a real display. Whether Windows keeps the program waiting for the display on the user's screens, what a 165 Hz display does with it, variable refresh, the
+switch of the display's mode in fullscreen (only which mode would be asked for is tested), the high-resolution timer on real Windows (under Wine it is taken).
 
 ## Checkpoints
 States, rewinding, the menu and reset happen only at the `wai` that ends a frame of logic (`checkpoint_hook`, timing.c). In the original's timing that lies in the middle of a picture,
@@ -88,7 +176,7 @@ Sharp, Whole steps, Smooth, Scanlines, CRT. The last two darken each line's lowe
 The screenshot has the console's own pixels (256 or 512 x 224) without any of it; with the wide view all that is shown, 342 or 398 x 224.
 
 ## Wide view
-Setting `wide_view` (menu: Video), normally 4:3; `--parity` never has it. 342 pixels with the TV's pixel shape, 398 with square ones. How it works and what is checked: docs/wide.md. `frontend_vblank()` gets the picture from `early_wide_picture()`.
+Setting `wide_view` (menu: Video), `4:3` or `window` ("Fill the window"; `16:9` of older files is read as `window`), normally 4:3; `--parity` never has it. The view's size follows from the window: `view_wanted()` in `sdl_main.c` (the console's picture as large as fits; what the window has more, to the sides or above and below, shows more of the level: up to 71 pixels at each side and 72 lines above and below; 342 x 224 on a 16:9 screen with the TV's pixel shape, 398 x 224 with square ones, 256 x 368 on a screen turned upright). The rule, where the view does not grow, and what is checked: docs/wide.md. `frontend_vblank()` gets the picture from `early_wide_picture()` (`w`, `h`, and where the console's part is: `left`, `top`); F12 saves all of it (`window_whole_lines()`), the small pictures of states show the console's part.
 The small picture of a saved state shows the console's part, so it looks the same with both settings and states can be exchanged.
 
 ## Window
